@@ -1,0 +1,15 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "com.settlements2.guards.mixin",
+  "compatibilityLevel": "JAVA_25",
+  "mixins": [
+    "SleepStatusMixin",
+    "PlayerListMixin",
+    "ItemPickupMixin",
+    "OrbPickupMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

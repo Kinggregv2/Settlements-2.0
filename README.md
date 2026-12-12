@@ -1,6 +1,6 @@
 # Settlements 2.0 and Settlements 2.0: Roads
 
-Two Fabric mods for Minecraft 26.3 that fill a new world with medieval realms as it generates: capitals, cities,
+Fabric mods for Minecraft 26.3 that fill a new world with medieval realms as it generates: capitals, cities,
 towns, villages and hamlets, the lands of pillagers between them, and roads joining them all. Everything is planned
 with the world and built as its chunks generate, on the land as it is.
 
@@ -46,6 +46,21 @@ Needs Settlements 2.0. Roads between the settlements, planned over the same area
 trade roads, lanes and tracks that follow the land, with bridges, lamp posts, sign posts, milestones, travellers' camps
 and inns along them.
 
+## Settlements 2.0: Guards (`settlements2_guards`)
+
+Server side only: players joining the server need nothing installed. Needs Settlements 2.0, Fabric API and
+[Carpet](https://modrinth.com/mod/carpet) on the server. Each settlement's guards are Carpet fake players, so they look
+like real players (default skins, in armour with a sword and shield) and show in the tab list.
+
+- **Posts:** two at each town gate, patrols round the streets (lamp to lamp) and along the town walls.
+- **Fighting:** they attack hostile mobs near them, and turn on a player who hurts a guard, a villager or an iron golem
+  (for `grudgeSeconds`, that settlement's guards only).
+- **Cost:** guards only come out while a real player is near a settlement (`wakeDistance`) and leave when none has been
+  for 30 seconds; `maxGuards` caps them across the world (each is about as costly as a real player).
+- **Fair play:** a guard's death drops nothing; guards pick nothing up, take no player slot (a full server is full of
+  real players), don't count for sleeping through the night, and their join, leave and death lines are hidden.
+- **Command:** `/s2 guards` (operators) lists the guards out. Config: `config/settlements2_guards-common.toml`.
+
 ## Needs
 
 - Fabric API (required).
@@ -65,6 +80,7 @@ Java 25 (the planner core alone builds on Java 21).
 | `core/` | the planner: pure Java with no Minecraft code (a test enforces it) |
 | `fabric/` | Settlements 2.0, the mod; it compiles `core` into its jar |
 | `roads/` | Settlements 2.0: Roads |
+| `guards/` | Settlements 2.0: Guards (server side, needs Carpet) |
 | `preview/` | renders plans to PNG maps without the game |
 
 ## Licence and credits

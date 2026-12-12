@@ -19,4 +19,6 @@ if (!providers.gradleProperty('s2.coreOnly').map { it.toBoolean() }.getOrElse(fa
     // Settlements 2.0: Roads (ROADS.md §11.7, R15): its own mod and jar, on Settlements 2's planner (its core is in
     // Settlements 2's jar).
     include 'roads'
+    // Settlements 2.0: Guards: the settlements' guards as Carpet fake players (server side).
+    include 'guards'
 }

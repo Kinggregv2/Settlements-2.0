@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "id": "settlements2_guards",
+  "version": "${version}",
+  "name": "Settlements 2.0: Guards",
+  "description": "Server side: the guards of Settlements 2.0's towns and villages, as Carpet fake players that look like real players. They stand at the gates, patrol the streets and walls, fight hostile mobs and turn on players who attack them or the villagers. Players joining the server need nothing installed.",
+  "license": "GPL-3.0",
+  "icon": "logo.png",
+  "environment": "*",
+  "entrypoints": {
+    "main": ["com.settlements2.guards.Guards"]
+  },
+  "mixins": ["settlements2_guards.mixins.json"],
+  "depends": {
+    "fabricloader": ">=0.20.1",
+    "minecraft": "~26.3",
+    "java": ">=25",
+    "fabric-api": "*",
+    "settlements2": ">=2.0.0-alpha.1",
+    "carpet": "*"
+  }
+}
