@@ -1,0 +1,48 @@
+# Builds the mods and publishes a GitHub release with separate client and server downloads.
+# Run it from the Actions tab: "Release" -> "Run workflow".
+name: Release
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Release tag
+        required: true
+        default: v2.0.0-alpha.1+mc26.3
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: |
+            21
+            25
+      - name: Build the jars
+        run: |
+          chmod +x gradlew
+          ./gradlew --no-daemon :fabric:jar :roads:jar :guards:jar
+      - name: Pack the client and server downloads
+        run: |
+          mkdir -p out/client out/server
+          cp fabric/build/libs/*.jar roads/build/libs/*.jar out/client/
+          cp fabric/build/libs/*.jar roads/build/libs/*.jar guards/build/libs/*.jar out/server/
+          (cd out/client && zip ../Settlements2-client-mc26.3.zip *.jar)
+          (cd out/server && zip ../Settlements2-server-mc26.3.zip *.jar)
+      - uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ inputs.tag }}
+          target_commitish: ${{ github.sha }}
+          name: Settlements 2.0 for Fabric 26.3 (alpha 1)
+          prerelease: true
+          body_path: .github/release-notes.md
+          files: |
+            out/Settlements2-client-mc26.3.zip
+            out/Settlements2-server-mc26.3.zip
+            out/server/*.jar
