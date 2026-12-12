@@ -1,6 +1,6 @@
 # Settlements 2.0 and Settlements 2.0: Roads
 
-Two NeoForge mods for Minecraft 1.21.1 that fill a new world with medieval realms as it generates: capitals, cities,
+Two Fabric mods for Minecraft 26.3 that fill a new world with medieval realms as it generates: capitals, cities,
 towns, villages and hamlets, the lands of pillagers between them, and roads joining them all. Everything is planned
 with the world and built as its chunks generate, on the land as it is.
 
@@ -9,8 +9,9 @@ with the world and built as its chunks generate, on the land as it is.
 - **Not in a playable state yet.** This is an early alpha.
 - **Made with three AIs** (Claude, ChatGPT and Gemini), so expect a lot of bugs and issues.
 - **New worlds only.** Do not use it on an existing world.
-- **Only tested with FreeTerraForged 1.0.0032** (its
-  [1.21.1 unstable build](https://github.com/etcodehome/freeterraforged)); other terrain has not been tested in play.
+- **Vanilla blocks only.** Nothing from other mods is ever placed (no modded woods, trees or signs).
+- **Fabric 26.3** (Fabric API needed). Ported from the NeoForge 1.21.1 version: FreeTerraForged and Worldgen
+  Accelerator are not on 26.3, so it runs on vanilla terrain.
 - **Slow:** a new world takes a long time to load and to generate. [Worldgen Accelerator](https://github.com/agneht26-dotcom/wgaccel)
   speeds it up a bit.
 - **The first roads take longer to generate** than the ones after them.
@@ -45,17 +46,16 @@ Needs Settlements 2.0. Roads between the settlements, planned over the same area
 trade roads, lanes and tracks that follow the land, with bridges, lamp posts, sign posts, milestones, travellers' camps
 and inns along them.
 
-## Works best with
+## Needs
 
-- FreeTerraForged (1.0.0032, its 1.21.1 unstable build) for the terrain: the only terrain it has been tested with;
-- Worldgen Accelerator for faster world generation.
+- Fabric API (required).
 
 ## Building
 
-Java 21.
+Java 25 (the planner core alone builds on Java 21).
 
 ```
-./gradlew build                                   # both mods with all tests; jars in neoforge/build/libs and roads/build/libs
+./gradlew build                                   # both mods with all tests; jars in fabric/build/libs and roads/build/libs
 ./gradlew -Ps2.coreOnly=true :core:test           # the planner's tests only
 ./gradlew -Ps2.coreOnly=true :preview:run --args="--atlas --out out/atlas.png"   # city maps without the game
 ```
@@ -63,7 +63,7 @@ Java 21.
 | Path | What it is |
 |---|---|
 | `core/` | the planner: pure Java with no Minecraft code (a test enforces it) |
-| `neoforge/` | Settlements 2.0, the mod; it compiles `core` into its jar |
+| `fabric/` | Settlements 2.0, the mod; it compiles `core` into its jar |
 | `roads/` | Settlements 2.0: Roads |
 | `preview/` | renders plans to PNG maps without the game |
 

@@ -31,7 +31,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
    SimpleRandomSelectorFeature.class, SingleBlockPillarFeature.class, SnowAndFreezeFeature.class,
    SpeleothemClusterFeature.class, SpeleothemFeature.class, SpikeFeature.class, SpringFeature.class,
    SteppedColumnClusterFeature.class, TemplateFeature.class, TreeFeature.class, UnderwaterMagmaFeature.class,
-   VegetationPatchFeature.class, VinesFeature.class, VoidStartPlatformFeature.class, WeightedPlacedFeature.class,
+   VegetationPatchFeature.class, VinesFeature.class, VoidStartPlatformFeature.class,
    WeightedRandomSelectorFeature.class
 })
 public abstract class ConfiguredFeatureMixin {

@@ -82,7 +82,8 @@ public final class Smoke {
       } catch (Throwable e) {
          Settlements2.LOGGER.error("Settlements 2 smoke: FAILED", e);
       } finally {
-         server.halt(false);
+         // (From its own thread: halting from inside the server's start overflowed its task queue on 26.3.)
+         new Thread(() -> server.halt(false), "Settlements2-smoke-stop").start();
       }
    }
 

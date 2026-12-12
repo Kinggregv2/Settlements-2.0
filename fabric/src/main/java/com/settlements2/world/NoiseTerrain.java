@@ -72,8 +72,9 @@ public final class NoiseTerrain implements TerrainSource {
       this.generator = level.getChunkSource().getGenerator();
       this.random = level.getChunkSource().randomState();
       net.minecraft.world.level.levelgen.NoiseRouter router = ((com.settlements2.mixin.RandomStateAccessor)(Object)this.random).settlements2$router();
-      this.initial = this.random.getSampler(router.chunkSurfaceLevel());
-      this.fin = this.random.getSampler(router.finalDensity());
+      // (Read a point at a time, without the generator's cell interpolation, which samples a whole cell for each point.)
+      this.initial = this.random.getSampler(pointwise(router.chunkSurfaceLevel()));
+      this.fin = this.random.getSampler(pointwise(router.finalDensity()));
       this.climate = this.random.createClimateSampler(POINT);
       this.exact = exact;
       this.sea = this.generator.getSeaLevel();
@@ -81,6 +82,27 @@ public final class NoiseTerrain implements TerrainSource {
       this.maxY = level.getMaxY();
       this.threshold = exact ? SOLID : this.calibrate();
       this.rivers = net.fabricmc.loader.api.FabricLoader.getInstance().isModLoaded("freeterraforged");
+   }
+
+   /** A density function without its cell interpolation (and its references inlined), for reading single points. */
+   private static net.minecraft.world.level.levelgen.densityfunction.DensityFunction pointwise(net.minecraft.world.level.levelgen.densityfunction.DensityFunction f) {
+      net.minecraft.world.level.levelgen.densityfunction.DfRewriteRule rule = new net.minecraft.world.level.levelgen.densityfunction.DfRewriteRule() {
+         @Override
+         public net.minecraft.world.level.levelgen.densityfunction.DensityFunction rewrite(net.minecraft.world.level.levelgen.densityfunction.DensityFunction function) {
+            function = net.minecraft.world.level.levelgen.densityfunction.DfRewriteRule.INLINE_REFERENCE.rewrite(function);
+            while (function instanceof net.minecraft.world.level.levelgen.densityfunction.op.InterpolatedFunction i) {
+               function = net.minecraft.world.level.levelgen.densityfunction.DfRewriteRule.INLINE_REFERENCE.rewrite(i.input());
+            }
+
+            return function.rewriteChildren(this);
+         }
+      };
+      try {
+         return rule.rewrite(f);
+      } catch (RuntimeException e) {
+         com.settlements2.Settlements2.LOGGER.warn("Settlements 2: the land is read through the generator's interpolation ({})", e.toString());
+         return f;
+      }
    }
 
    /** Whether the biome at a place (on its surface) is a river (FTF's rivers; see {@link #rivers}). */
@@ -114,7 +136,7 @@ public final class NoiseTerrain implements TerrainSource {
       }
 
       java.util.Collections.sort(at);
-      return Math.max(-1.0, Math.min(1.0, at.get(at.size() / 2)));
+      return Math.max(-4.0, Math.min(4.0, at.get(at.size() / 2)));
    }
 
    /** The density threshold the fast land uses. */
