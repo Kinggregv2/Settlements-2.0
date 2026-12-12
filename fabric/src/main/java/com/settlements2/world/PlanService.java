@@ -253,6 +253,50 @@ public final class PlanService {
     * overworld loads, before its spawn chunks, from the last of the load handlers (LOWEST), so every other mod's setup for
     * the level is done first (Worldgen Accelerator's GPU programs, for one).
     */
+   /** Whether the world is open to play (see playing). */
+   private static volatile boolean opened;
+
+   /** The threads for background work now: the loading screen's while it waits, the playing ones once the world is open. */
+   public static int threadsNow(net.minecraft.server.MinecraftServer server) {
+      return opened ? playingThreads(server) : loadingThreads();
+   }
+
+   /** The threads planning while a new world's loading screen waits (nothing else working): the cores less two, eight at most. */
+   private static int loadingThreads() {
+      int cores = Runtime.getRuntime().availableProcessors();
+      return S2Config.PLAN_THREADS.get() > 0 ? S2Config.PLAN_THREADS.get() : Math.max(1, Math.min(8, cores - 2));
+   }
+
+   /**
+    * The threads planning while the game is played: in singleplayer, where the same computer draws the game, a quarter of
+    * the cores, two at most; on a dedicated server half, four at most. The setting planThreads overrides both.
+    */
+   private static int playingThreads(net.minecraft.server.MinecraftServer server) {
+      int cores = Runtime.getRuntime().availableProcessors();
+      if (S2Config.PLAN_THREADS.get() > 0) {
+         return S2Config.PLAN_THREADS.get();
+      }
+
+      return server.isDedicatedServer() ? Math.max(1, Math.min(4, cores / 2)) : Math.max(1, Math.min(2, cores / 4));
+   }
+
+   /**
+    * The world is open to play (its loading screen held or not): the plans still to make go on with the playing
+    * threads, not the loading screen's (the user's report of 2026-12-12: 9 FPS just after making a world, the loading
+    * screen having given up waiting while eight threads went on planning beside the game).
+    */
+   public static void playing(net.minecraft.server.MinecraftServer server) {
+      opened = true;
+      State s = state;
+      if (s != null && !s.queue().isShutdown()) {
+         int to = playingThreads(server);
+         if (to != s.queue().threads()) {
+            Settlements2.LOGGER.info("Settlements 2: {} plans still to make, on {} threads while the game is played", s.queue().left(), to);
+            s.queue().threads(to);
+         }
+      }
+   }
+
    public static void holdNewWorld(ServerLevel level) {
       if (level.dimension() != Level.OVERWORLD || !S2Config.ENABLED.get() || !S2Config.WAIT_WHILE_LOADING.get() || com.settlements2.Smoke.skipsHold()) {
          return;
@@ -357,15 +401,15 @@ public final class PlanService {
 
          // (Four at most while the game runs beside them; more while a new world's loading screen waits for them and
          // nothing else is working, R17: the cores less two, eight at most. The setting planThreads overrides both.)
-         int cores = Runtime.getRuntime().availableProcessors();
-         int threads = S2Config.PLAN_THREADS.get() > 0 ? S2Config.PLAN_THREADS.get()
-            : newWorld && S2Config.WAIT_WHILE_LOADING.get() ? Math.max(1, Math.min(8, cores - 2)) : Math.max(1, Math.min(4, cores / 2));
+         opened = false;
+         int threads = newWorld && S2Config.WAIT_WHILE_LOADING.get() ? loadingThreads() : playingThreads(level.getServer());
          AtomicInteger n = new AtomicInteger();
          var queue = new com.settlements2.core.world.PlanQueue<BuildPlan>(threads, r -> {
             // A big stack: watabou's cutting recurses.
             Thread t = new Thread(null, r, "Settlements2-planner-" + n.incrementAndGet(), 64L << 20);
             t.setDaemon(true);
-            t.setPriority(Thread.NORM_PRIORITY - 1);
+            // (The lowest priority: the game being played, its rendering and its chunks, comes first.)
+            t.setPriority(Thread.MIN_PRIORITY);
             return t;
          });
          State fresh = new State(level, atlas, terrain, queue, new AtomicInteger(), newWorld);

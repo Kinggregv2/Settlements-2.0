@@ -210,6 +210,7 @@ public final class Lighthouses {
       java.util.concurrent.ExecutorService pool = java.util.concurrent.Executors.newFixedThreadPool(threads, r -> {
          Thread t = new Thread(r, "Settlements2-lighthouses");
          t.setDaemon(true);
+         t.setPriority(Thread.MIN_PRIORITY);
          return t;
       });
       try {

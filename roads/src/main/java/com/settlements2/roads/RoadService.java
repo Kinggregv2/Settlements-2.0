@@ -143,11 +143,10 @@ public final class RoadService {
          return;
       }
 
-      // (As many threads as the towns were planned on: the cores less two, eight at most, while the screen waits; four at
-      // most beside the game when it does not. The setting planThreads overrides both.)
-      int cores = Runtime.getRuntime().availableProcessors();
-      int threads = S2Config.PLAN_THREADS.get() > 0 ? S2Config.PLAN_THREADS.get() : wait ? Math.max(1, Math.min(8, cores - 2)) : Math.max(1, Math.min(4, cores / 2));
+      // (Taken again once the towns are planned: by then the world may be open, and the roads route beside the game on
+      // its playing threads, PlanService.threadsNow; the user's 9 FPS of 2026-12-12.)
       MinecraftServer server = level.getServer();
+      int threads = PlanService.threadsNow(server);
       AtomicInteger total = new AtomicInteger();
       AtomicInteger routed = new AtomicInteger();
       long t0 = System.nanoTime();
@@ -172,22 +171,23 @@ public final class RoadService {
             }
 
             future = new com.settlements2.core.road.FutureGround(land, grounds);
+            int now = PlanService.threadsNow(server);
             // (1h.16, the pick "All structures": the world's own structures near the roads' ways foreseen, kept off.)
-            StructureKeep.Found found = StructureKeep.boxes(level, network, land, threads);
+            StructureKeep.Found found = StructureKeep.boxes(level, network, land, now);
             Roads.LOGGER.info("Settlements 2.0: Roads: {} structures foreseen near the roads' ways ({} starts of {} candidate chunks, {} ground boxes) in {} ms;"
                + " placements not foreseen: {}", found.structures(), found.starts(), found.candidates(), found.boxes().size(), found.ms(), found.skipped());
-            RoadPlan routedPlan = RoadPlan.route(atlas, network, land, threads, id -> {
+            RoadPlan routedPlan = RoadPlan.route(atlas, network, land, now, id -> {
                BuildPlan b = PlanService.plan(atlas.sites.get(id));
                return b == null ? null : b.plan;
             }, routed, future, found.boxes());
             // (1h.7, the pick "Headlands": the lighthouses near the roads, each with its track from the nearest.)
-            Lit lights = lighthouses(level, atlas, land, routedPlan, found.boxes(), threads);
+            Lit lights = lighthouses(level, atlas, land, routedPlan, found.boxes(), now);
             // (1h.5, the user's picks of 2026-11-18: the roadside docks by the sea or a wide river, each with its track.)
-            Lit docks = docks(level, atlas, land, routedPlan, found.boxes(), threads, lights.sites());
+            Lit docks = docks(level, atlas, land, routedPlan, found.boxes(), now, lights.sites());
             // (The 39th list's 1k.14: a road from each gate road that no road leaves, kept and saved with the tracks.)
             List<RoadLine> withSpurs = new ArrayList<>(lights.tracks());
             withSpurs.addAll(docks.tracks());
-            List<RoadLine> gateSpurs = routedPlan.gateSpurs(threads);
+            List<RoadLine> gateSpurs = routedPlan.gateSpurs(now);
             withSpurs.addAll(gateSpurs);
             Roads.LOGGER.info("Settlements 2.0: Roads: {} spurs from gate roads no road left", gateSpurs.size());
             lit = new Lit(lights.sites(), List.copyOf(withSpurs), docks.docks());
@@ -737,11 +737,11 @@ public final class RoadService {
          long t0 = System.nanoTime();
          // (Side by side, as many threads as the towns are planned on beside the game: one thread took 11.6 s for the
          // 30 roads of a 2048 world, the land read afresh.)
-         int cores = Runtime.getRuntime().availableProcessors();
-         int threads = S2Config.PLAN_THREADS.get() > 0 ? S2Config.PLAN_THREADS.get() : Math.max(1, Math.min(4, cores / 2));
+         int threads = PlanService.threadsNow(level.getServer());
          java.util.concurrent.ExecutorService pool = java.util.concurrent.Executors.newFixedThreadPool(threads, r -> {
             Thread t = new Thread(r, "Settlements2-roads-load");
             t.setDaemon(true);
+            t.setPriority(Thread.MIN_PRIORITY);
             return t;
          });
          List<RoadLine> out = new ArrayList<>(saved.size());

@@ -160,6 +160,7 @@ final class StructureKeep {
       ExecutorService pool = Executors.newFixedThreadPool(Math.max(1, threads), r -> {
          Thread t = new Thread(r, "Settlements2-roads-structures");
          t.setDaemon(true);
+         t.setPriority(Thread.MIN_PRIORITY);
          return t;
       });
       try {

@@ -308,6 +308,7 @@ public final class RoadPlan {
             r.run();
          }, "Settlements2-roads");
          t.setDaemon(true);
+         t.setPriority(Thread.MIN_PRIORITY);
          return t;
       });
       try {
@@ -833,6 +834,7 @@ public final class RoadPlan {
             r.run();
          }, "Settlements2-roads");
          t.setDaemon(true);
+         t.setPriority(Thread.MIN_PRIORITY);
          return t;
       });
       try {
@@ -937,6 +939,7 @@ public final class RoadPlan {
             r.run();
          }, "Settlements2-roads");
          t.setDaemon(true);
+         t.setPriority(Thread.MIN_PRIORITY);
          return t;
       });
       try {

@@ -598,35 +598,16 @@ public final class NoiseTerrain implements TerrainSource {
       return new int[]{(int)exact[0], Double.isNaN(exact[1]) ? 0 : 1, fast, this.surface(x, z, SOLID), this.refine(x, z, fast)};
    }
 
+   /**
+    * The top solid y of the preliminary surface at a threshold. Since 26.1 the density read is the surface height itself
+    * less y (see `initial`), so the top solid block is found from one read: solid where (surface - y) / DENSITY_BLOCKS
+    * exceeds the threshold. (Before, it was bracketed from the sea level and bisected: about ten reads a column, which
+    * made choosing a big world's sites take many minutes.)
+    */
    private int surface(int x, int z, double threshold) {
-      int lo;
-      int hi;
-      if (this.solid(x, this.sea, z, threshold)) {
-         lo = this.sea;
-         hi = Math.min(this.maxY, this.sea + 16);
-         while (hi < this.maxY && this.solid(x, hi, z, threshold)) {
-            lo = hi;
-            hi = Math.min(this.maxY, hi + 16);
-         }
-      } else {
-         hi = this.sea;
-         lo = Math.max(this.minY, this.sea - 16);
-         while (lo > this.minY && !this.solid(x, lo, z, threshold)) {
-            hi = lo;
-            lo = Math.max(this.minY, lo - 16);
-         }
-      }
-
-      while (hi - lo > 1) {
-         int mid = (lo + hi) >>> 1;
-         if (this.solid(x, mid, z, threshold)) {
-            lo = mid;
-         } else {
-            hi = mid;
-         }
-      }
-
-      return lo;
+      double top = this.initial.sampleValue(POINT, x, 0, z) - DENSITY_BLOCKS * threshold;
+      int y = (int)Math.ceil(top) - 1;
+      return Math.max(this.minY, Math.min(this.maxY, y));
    }
 
    private boolean solid(int x, int y, int z, double threshold) {

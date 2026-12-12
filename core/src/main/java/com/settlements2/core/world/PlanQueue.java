@@ -73,6 +73,25 @@ public final class PlanQueue<V> {
    }
 
    /** The plan of site `id`, if asked already (null otherwise). */
+   /**
+    * The threads planning from now on: fewer finish the plan in hand and end; more start at once (a new world's loading
+    * screen plans with many, the game being played beside them with few).
+    */
+   public void threads(int n) {
+      int to = Math.max(1, n);
+      if (to < this.pool.getCorePoolSize()) {
+         this.pool.setCorePoolSize(to);
+         this.pool.setMaximumPoolSize(to);
+      } else if (to > this.pool.getMaximumPoolSize()) {
+         this.pool.setMaximumPoolSize(to);
+         this.pool.setCorePoolSize(to);
+      }
+   }
+
+   public int threads() {
+      return this.pool.getMaximumPoolSize();
+   }
+
    public CompletableFuture<V> get(int id) {
       return this.plans.get(id);
    }

@@ -87,7 +87,8 @@ public final class S2Config {
       WAIT_WHILE_LOADING = b.comment("A new world's loading screen waits (with a bar) until every settlement within the radius is planned,",
          "and Settlements 2.0: Roads' roads too when it is installed. Off: the world opens at once, settlements are planned in the background",
          "and each chunk waits for its own town's plan.").define("waitWhileLoading", true);
-      PLAN_THREADS = b.comment("Threads planning settlements. 0: automatic (up to 8 while a new world's loading screen waits, up to 4 while playing).")
+      PLAN_THREADS = b.comment("Threads planning settlements. 0: automatic (up to 8 while a new world's loading screen waits; while playing, up to 2",
+         "in singleplayer, up to 4 on a dedicated server).")
          .defineInRange("planThreads", 0, 0, 32);
       EXACT_TERRAIN = b.comment("Plan on the exact land (slow: milliseconds a sample) instead of the world's preliminary surface (fast, a few",
          "blocks off where the land is jagged). Each chunk's real ground is used when building either way.").define("exactTerrain", false);

@@ -73,6 +73,7 @@ public final class S2Events {
       VillageFilter.clearCache();
       if (S2Config.ENABLED.get() && !Smoke.castlesOnly()) {
          PlanService.start(server.overworld());
+         PlanService.playing(server);
       }
 
       if (Smoke.on()) {
