@@ -4,7 +4,7 @@
 package com.settlements2.roads;
 
 import com.settlements2.core.road.RoadOptions;
-import net.neoforged.neoforge.common.ModConfigSpec;
+import com.settlements2.config.ModConfigSpec;
 
 /**
  * The Roads mod's settings (config/settlements2_roads-common.toml, and the mods list's Config button). The 36th list's

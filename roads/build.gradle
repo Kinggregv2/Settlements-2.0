@@ -1,12 +1,10 @@
 plugins {
-    id 'net.neoforged.moddev' version '2.0.140'
+    id 'net.fabricmc.fabric-loom'
 }
 
-// Settlements 2.0: Roads (ROADS.md §11.7, R15): its own mod and jar. For now it needs Settlements 2 installed: it joins
-// Settlements 2's settlements and uses Settlements 2's planner core, which is inside Settlements 2's jar (two jars must
-// not carry the same packages). Running without Settlements 2 (vanilla villages, R16 later) means moving the core into a
-// library both jars carry.
-evaluationDependsOn(':neoforge')
+// Settlements 2.0: Roads: its own mod and jar. It needs Settlements 2 installed: it joins Settlements 2's settlements and
+// uses Settlements 2's planner core, which is inside Settlements 2's jar (two jars must not carry the same packages).
+evaluationDependsOn(':fabric')
 
 version = roads_version
 
@@ -14,9 +12,14 @@ base {
     archivesName = roads_mod_id
 }
 
-neoForge {
-    version = project.neo_version
+java.toolchain.languageVersion = JavaLanguageVersion.of(25)
 
+tasks.withType(JavaCompile).configureEach {
+    options.release = 25
+    options.compilerArgs << '-Xmaxerrs' << '5000'
+}
+
+loom {
     mods {
         "${roads_mod_id}" {
             sourceSet sourceSets.main
@@ -25,12 +28,24 @@ neoForge {
 }
 
 dependencies {
+    minecraft "com.mojang:minecraft:${minecraft_version}"
+    implementation "net.fabricmc:fabric-loader:${loader_version}"
+    implementation "net.fabricmc.fabric-api:fabric-api:${fabric_api_version}"
     compileOnly project(':core')
-    compileOnly files(project(':neoforge').sourceSets.main.output.classesDirs)
+    compileOnly 'org.locationtech.jts:jts-core:1.20.0'
+    compileOnly files(rootProject.project(':fabric').sourceSets.main.output.classesDirs)
 }
 
 tasks.named('compileJava') {
-    dependsOn ':neoforge:compileJava'
+    dependsOn ':fabric:compileJava'
+}
+
+processResources {
+    def version = project.version
+    inputs.property 'version', version
+    filesMatching('fabric.mod.json') {
+        expand 'version': version
+    }
 }
 
 // The GPL's text and the credits (TongDaWay's and RoadWeaver's pieces) travel with the jar.

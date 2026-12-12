@@ -19,7 +19,6 @@ import net.minecraft.commands.Commands;
 import net.minecraft.commands.SharedSuggestionProvider;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.neoforge.event.RegisterCommandsEvent;
 
 /**
  * `/s2 roads` (the 36th list's 1h.18, the user's "/s2 roads find commands for road mod, to find hubs, signs, road
@@ -34,14 +33,14 @@ final class RoadCommands {
    private RoadCommands() {
    }
 
-   static void register(RegisterCommandsEvent event) {
+   static void register(com.mojang.brigadier.CommandDispatcher<net.minecraft.commands.CommandSourceStack> dispatcher) {
       var roads = Commands.literal("roads")
          .executes(ctx -> each(ctx))
          .then(Commands.argument("what", StringArgumentType.word())
             .suggests((ctx, builder) -> SharedSuggestionProvider.suggest(Arrays.stream(RoadFinds.What.values()).map(w -> w.word), builder))
             .executes(ctx -> find(ctx, StringArgumentType.getString(ctx, "what"))));
       // (Brigadier joins this /s2 to Settlements 2's own, whichever is registered first: one /s2, operators only.)
-      event.getDispatcher().register(Commands.literal("s2").requires(source -> source.hasPermission(2)).then(roads));
+      dispatcher.register(Commands.literal("s2").requires(Commands.hasPermission(Commands.LEVEL_GAMEMASTERS)).then(roads));
    }
 
    /** Every place of a kind on the roads as planned now (none before the roads are). */

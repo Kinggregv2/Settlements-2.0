@@ -1,0 +1,20 @@
+{
+  "schemaVersion": 1,
+  "id": "settlements2",
+  "version": "${version}",
+  "name": "Settlements 2",
+  "description": "Realms of cities, towns, villages and pillager lands generated with the world, of vanilla blocks only: walls, districts, roads and life. Its city planner is a port of watabou's Medieval Fantasy City Generator (GPL-3.0).",
+  "license": "GPL-3.0",
+  "icon": "logo.png",
+  "environment": "*",
+  "entrypoints": {
+    "main": ["com.settlements2.Settlements2"]
+  },
+  "mixins": ["settlements2.mixins.json"],
+  "depends": {
+    "fabricloader": ">=0.20.1",
+    "minecraft": "~26.3",
+    "java": ">=25",
+    "fabric-api": "*"
+  }
+}

@@ -61,7 +61,7 @@ public final class RoadService {
     * join its settlements), else this mod's own (R15).
     */
    public static int radius() {
-      return net.neoforged.fml.ModList.get().isLoaded("settlements2") ? S2Config.RADIUS.get() : RoadsConfig.RADIUS.get();
+      return net.fabricmc.loader.api.FabricLoader.getInstance().isModLoaded("settlements2") ? S2Config.RADIUS.get() : RoadsConfig.RADIUS.get();
    }
 
    /** The world's roads, smoothed and with their heights: empty until they are planned (a new world) or read back. */
@@ -421,7 +421,7 @@ public final class RoadService {
       List<RoadLine> all = new ArrayList<>(kept);
       all.addAll(gates);
       long[] data = RoadStore.encode(plan, all, RoadStore.stamp(atlas));
-      Store store = level.getDataStorage().computeIfAbsent(Store.FACTORY, Store.NAME);
+      Store store = level.getDataStorage().computeIfAbsent(Store.FACTORY);
       store.data = data;
       store.options = com.settlements2.core.road.RoadOptions.world().encode();
       store.lighthouses = com.settlements2.core.road.Lighthouses.encode(light.sites());
@@ -698,7 +698,7 @@ public final class RoadService {
 
    /** An existing world's roads read back from it and made again (on a thread of their own). */
    private static void load(ServerLevel level) {
-      Store store = level.getDataStorage().get(Store.FACTORY, Store.NAME);
+      Store store = level.getDataStorage().get(Store.FACTORY);
       Atlas atlas = PlanService.atlas();
       RasterTerrain land = PlanService.terrain();
       hubsOffTowns(atlas);
@@ -954,14 +954,14 @@ public final class RoadService {
    /** The world's road plan (RoadStore's numbers), saved with it: data/settlements2_roads.dat. */
    static final class Store extends net.minecraft.world.level.saveddata.SavedData {
       static final String NAME = "settlements2_roads";
-      static final Factory<Store> FACTORY = new Factory<>(Store::new, (tag, registries) -> {
+      static final net.minecraft.world.level.saveddata.SavedDataType<Store> FACTORY = com.settlements2.world.SavedTypes.type(NAME, Store::new, tag -> {
          Store s = new Store();
-         s.data = tag.getLongArray("roads");
-         s.options = tag.getString("options");
-         s.lighthouses = tag.getIntArray("lighthouses");
-         s.docks = tag.getIntArray("docks");
+         s.data = tag.getLongArray("roads").orElse(new long[0]);
+         s.options = tag.getStringOr("options", "");
+         s.lighthouses = tag.getIntArray("lighthouses").orElse(new int[0]);
+         s.docks = tag.getIntArray("docks").orElse(new int[0]);
          return s;
-      });
+      }, (data, tag) -> data.save(tag));
       long[] data = new long[0];
       /** 1h.10: the world's road settings (RoadOptions.encode); empty for a world saved before them. */
       String options = "";
@@ -970,8 +970,7 @@ public final class RoadService {
       /** 1h.5: the world's roadside docks (RoadsideDocks.encode), found once as it was made; none for a world saved before them. */
       int[] docks = new int[0];
 
-      @Override
-      public net.minecraft.nbt.CompoundTag save(net.minecraft.nbt.CompoundTag tag, net.minecraft.core.HolderLookup.Provider registries) {
+      net.minecraft.nbt.CompoundTag save(net.minecraft.nbt.CompoundTag tag) {
          tag.putLongArray("roads", this.data);
          tag.putString("options", this.options);
          tag.putIntArray("lighthouses", this.lighthouses);

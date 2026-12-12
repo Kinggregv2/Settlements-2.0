@@ -79,7 +79,7 @@ final class Roadside {
       long stamp = com.settlements2.core.road.RoadStore.stamp(atlas);
       Waystations.Saved read = null;
       if (!fresh) {
-         Store store = level.getDataStorage().get(Store.FACTORY, Store.NAME);
+         Store store = level.getDataStorage().get(Store.FACTORY);
          read = store == null ? null : Waystations.decode(store.data, stamp);
          if (read == null) {
             Roads.LOGGER.info("Settlements 2.0: Roads: no roadside inns or camps were saved with this world (made before they were added, or for other settlements)");
@@ -106,7 +106,7 @@ final class Roadside {
             found = new Waystations.Saved(List.copyOf(sites), List.copyOf(camps));
             long[] data = Waystations.encode(sites, camps, stamp);
             level.getServer().execute(() -> {
-               Store store = level.getDataStorage().computeIfAbsent(Store.FACTORY, Store.NAME);
+               Store store = level.getDataStorage().computeIfAbsent(Store.FACTORY);
                store.data = data;
                store.setDirty();
             });
@@ -391,15 +391,14 @@ final class Roadside {
    /** The inns and camps saved with the world (Waystations.encode). */
    static final class Store extends net.minecraft.world.level.saveddata.SavedData {
       static final String NAME = "settlements2_roadside";
-      static final Factory<Store> FACTORY = new Factory<>(Store::new, (tag, registries) -> {
+      static final net.minecraft.world.level.saveddata.SavedDataType<Store> FACTORY = com.settlements2.world.SavedTypes.type(NAME, Store::new, tag -> {
          Store s = new Store();
-         s.data = tag.getLongArray("roadside");
+         s.data = tag.getLongArray("roadside").orElse(new long[0]);
          return s;
-      });
+      }, (data, tag) -> data.save(tag));
       long[] data = new long[0];
 
-      @Override
-      public net.minecraft.nbt.CompoundTag save(net.minecraft.nbt.CompoundTag tag, net.minecraft.core.HolderLookup.Provider registries) {
+      net.minecraft.nbt.CompoundTag save(net.minecraft.nbt.CompoundTag tag) {
          tag.putLongArray("roadside", this.data);
          return tag;
       }
@@ -611,7 +610,7 @@ final class Roadside {
          for (int z = z0; z <= z1; z++) {
             if (x == x0 || x == x1 || z == z0 || z == z1) {
                int t = com.settlements2.world.ChunkBuilder.groundTop(level, x, z);
-               if (t > level.getMinBuildHeight() + 1) {
+               if (t > level.getMinY() + 1) {
                   edge.add(t);
                }
             }

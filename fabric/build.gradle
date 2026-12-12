@@ -1,0 +1,159 @@
+plugins {
+    id 'net.fabricmc.fabric-loom'
+}
+
+// The planner core is compiled into the mod jar (and grouped with the mod in dev runs).
+evaluationDependsOn(':core')
+
+base {
+    archivesName = mod_id
+}
+
+java.toolchain.languageVersion = JavaLanguageVersion.of(25)
+
+tasks.withType(JavaCompile).configureEach {
+    options.release = 25
+    options.compilerArgs << '-Xmaxerrs' << '5000'
+}
+
+loom {
+    mods {
+        "${mod_id}" {
+            sourceSet sourceSets.main
+            sourceSet project(':core').sourceSets.main
+        }
+    }
+
+    runs {
+        // CI's check in a real world: plans and generates the settlement nearest the centre, draws it, stops.
+        smoke {
+            server()
+            name = 'Smoke'
+            runDir = 'run'
+            property 'settlements2.smoke', 'true'
+            vmArgs '-Xmx3g', '-XX:MaxMetaspaceSize=512m', '-XX:ReservedCodeCacheSize=128m', '-XX:ActiveProcessorCount=4'
+            property 'settlements2.smoke.tier', providers.gradleProperty('s2.smokeTier').getOrElse('')
+            property 'settlements2.smoke.climate', providers.gradleProperty('s2.smokeClimate').getOrElse('')
+            property 'settlements2.smoke.at', providers.gradleProperty('s2.smokeAt').getOrElse('')
+            property 'settlements2.smoke.riverProbe', providers.gradleProperty('s2.riverProbe').getOrElse('0')
+            property 'settlements2.castleNbt', providers.gradleProperty('s2.castleNbt').getOrElse('')
+            property 'java.awt.headless', 'true'
+            programArgs '--nogui'
+        }
+    }
+}
+
+dependencies {
+    minecraft "com.mojang:minecraft:${minecraft_version}"
+    implementation "net.fabricmc:fabric-loader:${loader_version}"
+    implementation "net.fabricmc.fabric-api:fabric-api:${fabric_api_version}"
+
+    implementation project(':core')
+    // JTS ships inside the mod jar (Minecraft has Gson already, not JTS).
+    implementation 'org.locationtech.jts:jts-core:1.20.0'
+    include 'org.locationtech.jts:jts-core:1.20.0'
+}
+
+processResources {
+    def version = project.version
+    inputs.property 'version', version
+    filesMatching('fabric.mod.json') {
+        expand 'version': version
+    }
+}
+
+tasks.named('jar') {
+    from project(':core').sourceSets.main.output
+    // The GPL's text and the credits (watabou, TongDaWay, RoadWeaver's MIT notice) travel with the jar.
+    from(rootProject.file('LICENSE'))
+    from(rootProject.file('THIRD_PARTY_NOTICES.txt'))
+    from(rootProject.file('LICENSES')) { into 'LICENSES' }
+}
+
+// The smoke run starts from a fresh world on CI's seed every time.
+tasks.matching { it.name == 'runSmoke' }.configureEach {
+    doFirst {
+        def dir = file('run')
+        delete new File(dir, 'world')
+        dir.mkdirs()
+        def props = ['level-seed=settlements2', 'online-mode=false', 'spawn-protection=0', 'max-tick-time=-1']
+        def type = providers.gradleProperty('s2.levelType').getOrElse('')
+        if (type) {
+            props << ('level-type=' + type)
+        }
+        new File(dir, 'server.properties').text = props.join(System.lineSeparator()) + System.lineSeparator()
+        new File(dir, 'eula.txt').text = 'eula=true' + System.lineSeparator()
+    }
+}
+
+// Local sessions on the user's PC (LOCAL.md): the mods folders to install into and the game logs to read, from the
+// untracked local.properties at the repo root (paths separated by ';').
+def localProps = new Properties()
+def localFile = rootProject.file('local.properties')
+if (localFile.exists()) {
+    localFile.withInputStream { localProps.load(it) }
+}
+
+def localList = { String key ->
+    (localProps.getProperty(key) ?: '').split(';').collect { it.trim() }.findAll { !it.isEmpty() }
+}
+
+// ./gradlew installMod: builds the jar and puts it in every folder of s2.modsDirs, replacing older Settlements 2 jars.
+tasks.register('installMod') {
+    group = 'settlements2'
+    description = 'Builds the mod jar and puts it in each mods folder of s2.modsDirs (local.properties), replacing older Settlements 2 jars.'
+    dependsOn tasks.named('jar')
+    doLast {
+        def dirs = localList('s2.modsDirs')
+        if (dirs.isEmpty()) {
+            throw new GradleException('No mods folders: set s2.modsDirs in local.properties (see LOCAL.md).')
+        }
+
+        def built = tasks.named('jar').get().archiveFile.get().asFile
+        dirs.each { path ->
+            def dir = new File(path)
+            if (!dir.isDirectory()) {
+                throw new GradleException("No such mods folder: ${path}")
+            }
+
+            dir.listFiles().findAll { it.name.startsWith("${mod_id}-") && it.name.endsWith('.jar') }.each { old ->
+                if (!old.delete()) {
+                    throw new GradleException("Cannot remove ${old} (is the game or the server still running?)")
+                }
+            }
+
+            java.nio.file.Files.copy(built.toPath(), new File(dir, built.name).toPath(), java.nio.file.StandardCopyOption.REPLACE_EXISTING)
+            println "Installed ${built.name} in ${path}"
+        }
+    }
+}
+
+// ./gradlew modLog: the Settlements 2 lines, the warnings and errors and their stack traces, of every log in s2.logs.
+tasks.register('modLog') {
+    group = 'settlements2'
+    description = 'Prints the Settlements 2 lines, warnings and errors (with stack traces) of each game log in s2.logs (local.properties).'
+    doLast {
+        def logs = localList('s2.logs')
+        if (logs.isEmpty()) {
+            throw new GradleException('No logs: set s2.logs in local.properties (see LOCAL.md).')
+        }
+
+        logs.each { path ->
+            def file = new File(path)
+            println "==== ${path}" + (file.exists() ? " (written ${new Date(file.lastModified())})" : ' (missing)')
+            if (file.exists()) {
+                boolean trace = false
+                file.eachLine('UTF-8') { line ->
+                    boolean ours = line.contains('Settlements 2') || line.contains('settlements2') || line.contains('/ERROR]') || line.contains('/WARN]')
+                    // (A log entry's further lines, an exception and its stack trace, do not start with its time.)
+                    boolean more = trace && !line.startsWith('[')
+                    if (ours || more) {
+                        println line
+                    }
+
+                    trace = ours || more
+                }
+            }
+        }
+    }
+}

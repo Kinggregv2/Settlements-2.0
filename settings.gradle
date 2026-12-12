@@ -1,5 +1,7 @@
 pluginManagement {
     repositories {
+        maven { name = 'Fabric'; url = 'https://maven.fabricmc.net/' }
+        mavenCentral()
         gradlePluginPortal()
     }
 }
@@ -10,11 +12,10 @@ plugins {
 
 rootProject.name = 'settlements2'
 
-// The planner and the preview need nothing but Maven Central. The mod itself needs NeoForge's maven: build it in CI,
-// or here with -Ps2.coreOnly=true left off once maven.neoforged.net is reachable.
+// The planner and the preview need nothing but Maven Central. The mod itself needs Fabric's maven.
 include 'core', 'preview'
 if (!providers.gradleProperty('s2.coreOnly').map { it.toBoolean() }.getOrElse(false)) {
-    include 'neoforge'
+    include 'fabric'
     // Settlements 2.0: Roads (ROADS.md §11.7, R15): its own mod and jar, on Settlements 2's planner (its core is in
     // Settlements 2's jar).
     include 'roads'

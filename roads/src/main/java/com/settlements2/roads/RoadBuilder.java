@@ -125,8 +125,8 @@ final class RoadBuilder implements Decoration.Layer {
          return null;
       }
 
-      int cx = chunk.getPos().x;
-      int cz = chunk.getPos().z;
+      int cx = chunk.getPos().x();
+      int cz = chunk.getPos().z();
       double x0 = cx * 16.0;
       double z0 = cz * 16.0;
       List<RoadLine> near = RoadChunk.near(lines, x0, z0, x0 + 15.0, z0 + 15.0);
@@ -456,13 +456,13 @@ final class RoadBuilder implements Decoration.Layer {
       }
 
       String name = climate == Style.Climate.COLD ? "cold" : climate == Style.Climate.HOT ? "hot" : "normal";
-      var found = level.getLevel().getStructureManager().get(net.minecraft.resources.ResourceLocation.parse("settlements2_roads:hub_" + name));
+      var found = level.getLevel().getStructureTemplateManager().get(net.minecraft.resources.Identifier.parse("settlements2_roads:hub_" + name));
       if (found.isEmpty()) {
          return;
       }
 
-      var box = new net.minecraft.world.level.levelgen.structure.BoundingBox(cx * 16, level.getMinBuildHeight(), cz * 16, cx * 16 + 15,
-         level.getMaxBuildHeight(), cz * 16 + 15);
+      var box = new net.minecraft.world.level.levelgen.structure.BoundingBox(cx * 16, level.getMinY(), cz * 16, cx * 16 + 15,
+         (level.getMaxY() + 1), cz * 16 + 15);
       var settings = new net.minecraft.world.level.levelgen.structure.templatesystem.StructurePlaceSettings()
          .setBoundingBox(box)
          .setIgnoreEntities(true)
@@ -706,11 +706,11 @@ final class RoadBuilder implements Decoration.Layer {
 
    private static int[][] cells(net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate template, String name) {
       return CELLS.computeIfAbsent(name, k -> {
-         net.minecraft.nbt.ListTag list = template.save(new net.minecraft.nbt.CompoundTag()).getList("blocks", 10);
+         net.minecraft.nbt.ListTag list = template.save(new net.minecraft.nbt.CompoundTag()).getListOrEmpty("blocks");
          int[][] out = new int[list.size()][];
          for (int i = 0; i < out.length; i++) {
-            net.minecraft.nbt.ListTag at = list.getCompound(i).getList("pos", 3);
-            out[i] = new int[]{at.getInt(0), at.getInt(1), at.getInt(2)};
+            net.minecraft.nbt.ListTag at = list.getCompoundOrEmpty(i).getListOrEmpty("pos");
+            out[i] = new int[]{at.getIntOr(0, 0), at.getIntOr(1, 0), at.getIntOr(2, 0)};
          }
 
          return out;
@@ -737,7 +737,7 @@ final class RoadBuilder implements Decoration.Layer {
    private boolean post(WorldGenLevel level, RoadPosts.Post post, Style.Climate climate, int x, int z, int ground, int floor, int arm,
       BlockPos.MutableBlockPos pos, RealGround real, RoadChunk.Owner owner, List<Waystations.Camp> camps) {
       String name = RoadPosts.name(post, climate);
-      var found = level.getLevel().getStructureManager().get(net.minecraft.resources.ResourceLocation.parse("settlements2_roads:" + name));
+      var found = level.getLevel().getStructureTemplateManager().get(net.minecraft.resources.Identifier.parse("settlements2_roads:" + name));
       if (found.isEmpty()) {
          return false;
       }
@@ -789,8 +789,8 @@ final class RoadBuilder implements Decoration.Layer {
 
       int cx = Math.floorDiv(x, 16);
       int cz = Math.floorDiv(z, 16);
-      var box = new net.minecraft.world.level.levelgen.structure.BoundingBox((cx - 1) * 16, level.getMinBuildHeight(), (cz - 1) * 16, (cx + 2) * 16 - 1,
-         level.getMaxBuildHeight(), (cz + 2) * 16 - 1);
+      var box = new net.minecraft.world.level.levelgen.structure.BoundingBox((cx - 1) * 16, level.getMinY(), (cz - 1) * 16, (cx + 2) * 16 - 1,
+         (level.getMaxY() + 1), (cz + 2) * 16 - 1);
       var settings = new net.minecraft.world.level.levelgen.structure.templatesystem.StructurePlaceSettings()
          .setBoundingBox(box)
          .setIgnoreEntities(true)
@@ -883,7 +883,7 @@ final class RoadBuilder implements Decoration.Layer {
       if (e.kind() == RoadEdges.Kind.BANNER) {
          // (Standing on the post, facing the road: a banner's rotation 0 faces south, 4 west, 8 north, 12 east.)
          int rotation = new int[]{8, 12, 0, 4}[e.face()];
-         level.setBlock(pos.set(e.x(), top + 2, e.z()), Blocks.WHITE_BANNER.defaultBlockState()
+         level.setBlock(pos.set(e.x(), top + 2, e.z()), Blocks.BANNER.white().defaultBlockState()
             .setValue(net.minecraft.world.level.block.BannerBlock.ROTATION, rotation), FLAGS);
          ChunkBuilder.ominous(level, pos.immutable());
       }
@@ -1045,23 +1045,23 @@ final class RoadBuilder implements Decoration.Layer {
    /** Fences and walls join their neighbours once the chunk is finished (no updates are sent while generating). */
    private static void join(WorldGenLevel level, BlockState state, BlockPos pos) {
       if (state.getBlock() instanceof net.minecraft.world.level.block.CrossCollisionBlock || state.getBlock() instanceof net.minecraft.world.level.block.WallBlock) {
-         level.getChunk(pos).markPosForPostprocessing(pos.immutable());
+         level.getChunk(pos).markPosForPostProcessing(pos.immutable());
       }
    }
 
    /** A sign's lines (none: blank) written and waxed through its block entity's saved data, as Settlements 2 writes its signs. */
    private static void waxed(WorldGenLevel level, BlockPos pos, List<String> lines) {
       if (level.getBlockEntity(pos) instanceof net.minecraft.world.level.block.entity.SignBlockEntity be) {
-         net.minecraft.world.level.block.entity.SignText text = be.getFrontText();
+         net.minecraft.world.level.block.entity.SignText text = be.getText(net.minecraft.world.level.block.entity.SignTextSlot.FRONT);
          for (int i = 0; i < Math.min(4, lines.size()); i++) {
-            text = text.setMessage(i, net.minecraft.network.chat.Component.literal(lines.get(i)));
+            text = text.asMutable().setLine(i, net.minecraft.network.chat.Component.literal(lines.get(i))).asImmutable();
          }
 
          net.minecraft.core.HolderLookup.Provider registries = level.registryAccess();
          net.minecraft.nbt.CompoundTag tag = be.saveWithoutMetadata(registries);
-         tag.put("front_text", net.minecraft.world.level.block.entity.SignText.DIRECT_CODEC.encodeStart(net.minecraft.nbt.NbtOps.INSTANCE, text).getOrThrow());
+         tag.put("front_text", net.minecraft.world.level.block.entity.SignText.CODEC.encodeStart(net.minecraft.nbt.NbtOps.INSTANCE, text).getOrThrow());
          tag.putBoolean("is_waxed", true);
-         be.loadWithComponents(tag, registries);
+         be.loadWithComponents(net.minecraft.world.level.storage.TagValueInput.create(net.minecraft.util.ProblemReporter.DISCARDING, registries, tag));
       }
    }
 
@@ -1096,16 +1096,16 @@ final class RoadBuilder implements Decoration.Layer {
       int rotation = Math.floorMod((int)Math.round(Math.toDegrees(Math.atan2(-dx, dz)) / 22.5), 16);
       level.setBlock(pos, wood(climate)[1].defaultBlockState().setValue(net.minecraft.world.level.block.StandingSignBlock.ROTATION, rotation), FLAGS);
       if (level.getBlockEntity(pos) instanceof net.minecraft.world.level.block.entity.SignBlockEntity be) {
-         net.minecraft.world.level.block.entity.SignText text = be.getFrontText();
+         net.minecraft.world.level.block.entity.SignText text = be.getText(net.minecraft.world.level.block.entity.SignTextSlot.FRONT);
          for (int i = 0; i < Math.min(4, s.lines().size()); i++) {
-            text = text.setMessage(i, net.minecraft.network.chat.Component.literal(s.lines().get(i)));
+            text = text.asMutable().setLine(i, net.minecraft.network.chat.Component.literal(s.lines().get(i))).asImmutable();
          }
 
          net.minecraft.core.HolderLookup.Provider registries = level.registryAccess();
          net.minecraft.nbt.CompoundTag tag = be.saveWithoutMetadata(registries);
-         tag.put("front_text", net.minecraft.world.level.block.entity.SignText.DIRECT_CODEC.encodeStart(net.minecraft.nbt.NbtOps.INSTANCE, text).getOrThrow());
+         tag.put("front_text", net.minecraft.world.level.block.entity.SignText.CODEC.encodeStart(net.minecraft.nbt.NbtOps.INSTANCE, text).getOrThrow());
          tag.putBoolean("is_waxed", true);
-         be.loadWithComponents(tag, registries);
+         be.loadWithComponents(net.minecraft.world.level.storage.TagValueInput.create(net.minecraft.util.ProblemReporter.DISCARDING, registries, tag));
       }
 
       SIGNS.incrementAndGet();
@@ -1251,8 +1251,8 @@ final class RoadBuilder implements Decoration.Layer {
       // in a chunk not there yet; the level's own biomes asked there stopped the chunk, "Requested chunk unavailable".)
       var source = level.getLevel().getChunkSource();
       int y = net.minecraft.core.QuartPos.fromBlock(level.getSeaLevel() + 8);
-      float t = source.getGenerator().getBiomeSource().getNoiseBiome(net.minecraft.core.QuartPos.fromBlock(x), y, net.minecraft.core.QuartPos.fromBlock(z),
-         source.randomState().sampler()).value().getBaseTemperature();
+      float t = source.getGenerator().getBiomeSource().createResolver(source.randomState().createClimateSampler(
+         net.minecraft.world.level.levelgen.densityfunction.SamplerContext.EMPTY_UNCACHED)).getNoiseBiome(net.minecraft.core.QuartPos.fromBlock(x), y, net.minecraft.core.QuartPos.fromBlock(z)).value().getBaseTemperature();
       return t < 0.15f ? Style.Climate.COLD : t >= 1.5f ? Style.Climate.HOT : Style.Climate.TEMPERATE;
    }
 }

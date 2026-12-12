@@ -1,0 +1,20 @@
+{
+  "schemaVersion": 1,
+  "id": "settlements2_roads",
+  "version": "${version}",
+  "name": "Settlements 2.0: Roads",
+  "description": "Roads joining the settlements of Settlements 2.0, planned with the world and built as its chunks generate, of vanilla blocks only. Its road routing is ported from TongDaWay by hello_luckyhuang (GPL-3.0); its roadside pieces are adapted from TongDaWay (GPL-3.0) and RoadWeaver by shiroha-233 (MIT; LICENSE-RoadWeaver-MIT.txt).",
+  "license": "GPL-3.0",
+  "icon": "logo.png",
+  "environment": "*",
+  "entrypoints": {
+    "main": ["com.settlements2.roads.Roads"]
+  },
+  "depends": {
+    "fabricloader": ">=0.20.1",
+    "minecraft": "~26.3",
+    "java": ">=25",
+    "fabric-api": "*",
+    "settlements2": ">=2.0.0-alpha.1"
+  }
+}
