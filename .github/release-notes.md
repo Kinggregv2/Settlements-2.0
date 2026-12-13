@@ -1,4 +1,14 @@
-First Fabric release for Minecraft 26.3. Early alpha: expect bugs. New worlds only.
+Fabric release for Minecraft 26.3. Early alpha: expect bugs. New worlds only.
+
+## New in alpha 2
+
+- **Faster "choosing the sites"** on a new world: the land is read once per spot instead of about ten times (a 12 km
+  world's sites chosen in 79 s instead of 114 s on a 4-core test machine; the same settlements).
+- **Better FPS after the world opens:** settlements and roads still being planned in the background now use at most 2
+  threads in singleplayer (4 on a dedicated server), at the lowest priority, instead of up to 8.
+- **Shorter loading:** a new world still waits until every settlement in the radius is planned. To load faster, lower
+  `radius` in `config/settlements2-common.toml` (the default 12000 means about 500 settlements; 4000 about a ninth of
+  that).
 
 ## Which download
 

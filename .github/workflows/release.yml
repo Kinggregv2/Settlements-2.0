@@ -8,7 +8,11 @@ on:
       tag:
         description: Release tag
         required: true
-        default: v2.0.0-alpha.1+mc26.3
+        default: v2.0.0-alpha.2+mc26.3
+      name:
+        description: Release title
+        required: true
+        default: Settlements 2.0 for Fabric 26.3 (alpha 2)
 
 permissions:
   contents: write
@@ -39,7 +43,7 @@ jobs:
         with:
           tag_name: ${{ inputs.tag }}
           target_commitish: ${{ github.sha }}
-          name: Settlements 2.0 for Fabric 26.3 (alpha 1)
+          name: ${{ inputs.name }}
           prerelease: true
           body_path: .github/release-notes.md
           files: |
