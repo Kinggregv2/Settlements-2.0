@@ -25,7 +25,7 @@ final class Posts {
 
    /**
     * One guard's duty: a post (home, the way it faces) and, for a patrol, its route. A route point's y is
-    * Integer.MIN_VALUE where the ground decides (streets), else the floor to stand on (a wall's walk).
+    * the height a guard stands at (the street, a wall's walk), or Integer.MIN_VALUE where the ground decides.
     */
    record Post(Kind kind, double x, int y, double z, float yaw, List<double[]> route) {
    }
@@ -120,7 +120,7 @@ final class Posts {
          List<double[]> route = new ArrayList<>();
          StreetLayout.Lamp at = start;
          left.remove(at);
-         route.add(new double[]{at.x() + 0.5, Integer.MIN_VALUE, at.z() + 0.5});
+         route.add(new double[]{at.x() + 0.5, at.floor() + 1, at.z() + 0.5});
          while (route.size() < 10 && !left.isEmpty()) {
             StreetLayout.Lamp next = null;
             double best = Double.MAX_VALUE;
@@ -138,7 +138,7 @@ final class Posts {
 
             left.remove(next);
             at = next;
-            route.add(new double[]{at.x() + 0.5, Integer.MIN_VALUE, at.z() + 0.5});
+            route.add(new double[]{at.x() + 0.5, at.floor() + 1, at.z() + 0.5});
          }
 
          double[] first = route.get(0);

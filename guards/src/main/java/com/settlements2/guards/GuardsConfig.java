@@ -20,6 +20,7 @@ public final class GuardsConfig {
    public static final ModConfigSpec.BooleanValue FIGHT_PLAYERS;
    public static final ModConfigSpec.IntValue GRUDGE_SECONDS;
    public static final ModConfigSpec.BooleanValue HIDE_MESSAGES;
+   public static final ModConfigSpec.BooleanValue HELPERS;
 
    static {
       ModConfigSpec.Builder b = new ModConfigSpec.Builder();
@@ -38,6 +39,9 @@ public final class GuardsConfig {
       FIGHT_PLAYERS = b.comment("Guards turn on a player who hurts a guard, a villager or an iron golem.").define("fightPlayers", true);
       GRUDGE_SECONDS = b.comment("How long a settlement's guards stay after such a player.").defineInRange("grudgeSeconds", 300, 10, 36000);
       HIDE_MESSAGES = b.comment("No chat lines for guards joining, leaving, dying or making advancements.").define("hideMessages", true);
+      HELPERS = b.comment("Ask players who have Settlements 2.0: Guard Helper installed to find the guards' paths (each answer is checked",
+         "in full by the server; a helper answering wrong three times in ten minutes is blacklisted). Off: the server finds them all.")
+         .define("helpers", true);
       SPEC = b.build();
    }
 

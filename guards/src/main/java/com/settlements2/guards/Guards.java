@@ -34,8 +34,15 @@ public final class Guards implements ModInitializer {
    @Override
    public void onInitialize() {
       GuardsConfig.SPEC.load(FabricLoader.getInstance().getConfigDir().resolve(MOD_ID + "-common.toml"));
-      ServerTickEvents.END_SERVER_TICK.register(GuardManager::tick);
-      ServerLifecycleEvents.SERVER_STOPPING.register(server -> GuardManager.clear());
+      PathService.register();
+      ServerTickEvents.END_SERVER_TICK.register(server -> {
+         PathService.tick(server);
+         GuardManager.tick(server);
+      });
+      ServerLifecycleEvents.SERVER_STOPPING.register(server -> {
+         GuardManager.clear();
+         PathService.clear();
+      });
       ServerLivingEntityEvents.AFTER_DAMAGE.register((entity, source, base, taken, blocked) -> {
          if (source.getEntity() instanceof ServerPlayer attacker && !GuardManager.isGuard(attacker)
             && (GuardManager.isGuard(entity) || entity instanceof AbstractVillager || entity instanceof IronGolem)) {
@@ -66,7 +73,10 @@ public final class Guards implements ModInitializer {
          .then(Commands.literal("guards").executes(c -> {
             c.getSource().sendSuccess(() -> Component.literal("Settlements 2: " + GuardManager.status()), false);
             return GuardManager.count();
-         }))));
+         }).then(Commands.literal("selftest").executes(c -> {
+            c.getSource().sendSuccess(() -> Component.literal("Settlements 2: " + GuardManager.selftest(c.getSource().getLevel())), false);
+            return 1;
+         })))));
       LOGGER.info("Settlements 2.0: Guards {} loaded (guards are Carpet fake players)",
          FabricLoader.getInstance().getModContainer(MOD_ID).map(c -> c.getMetadata().getVersion().getFriendlyString()).orElse("?"));
    }

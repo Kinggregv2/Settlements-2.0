@@ -21,4 +21,6 @@ if (!providers.gradleProperty('s2.coreOnly').map { it.toBoolean() }.getOrElse(fa
     include 'roads'
     // Settlements 2.0: Guards: the settlements' guards as Carpet fake players (server side).
     include 'guards'
+    // Settlements 2.0: Guard Helper: client side, finds paths for a server's guards (checked by the server).
+    include 'guards-helper'
 }

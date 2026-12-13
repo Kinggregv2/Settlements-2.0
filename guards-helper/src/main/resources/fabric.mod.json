@@ -1,0 +1,19 @@
+{
+  "schemaVersion": 1,
+  "id": "settlements2_guard_helper",
+  "version": "${version}",
+  "name": "Settlements 2.0: Guard Helper",
+  "description": "Optional, client side. On a server running Settlements 2.0: Guards, your game finds walking paths for the guards near you, taking that work off the server. It can't control the guards: the server checks every path in full against its own world, and a client that answers wrong is blacklisted. Does nothing on other servers.",
+  "license": "GPL-3.0",
+  "icon": "logo.png",
+  "environment": "client",
+  "entrypoints": {
+    "client": ["com.settlements2.guards.helper.GuardHelper"]
+  },
+  "depends": {
+    "fabricloader": ">=0.20.1",
+    "minecraft": "~26.3",
+    "java": ">=25",
+    "fabric-api": "*"
+  }
+}

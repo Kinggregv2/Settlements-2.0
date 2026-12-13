@@ -13,7 +13,8 @@ Fabric release for Minecraft 26.3. Early alpha: expect bugs. New worlds only.
 ## Which download
 
 **Client / singleplayer: `Settlements2-client-mc26.3.zip`**
-Settlements 2.0 and Settlements 2.0: Roads. Put both jars in your `mods` folder along with
+Settlements 2.0, Settlements 2.0: Roads and the optional Guard Helper (finds paths for a Guards server's guards; the
+server checks every one). Put the jars in your `mods` folder along with
 [Fabric API](https://modrinth.com/mod/fabric-api).
 
 **Server: `Settlements2-server-mc26.3.zip`**

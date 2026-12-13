@@ -59,7 +59,25 @@ like real players (default skins, in armour with a sword and shield) and show in
   for 30 seconds; `maxGuards` caps them across the world (each is about as costly as a real player).
 - **Fair play:** a guard's death drops nothing; guards pick nothing up, take no player slot (a full server is full of
   real players), don't count for sleeping through the night, and their join, leave and death lines are hidden.
-- **Command:** `/s2 guards` (operators) lists the guards out. Config: `config/settlements2_guards-common.toml`.
+- **Paths:** guards find their way round houses and walls (an A* search over the blocks).
+- **Command:** `/s2 guards` (operators) lists the guards out; `/s2 guards selftest` checks the path search and its
+  checker. Config: `config/settlements2_guards-common.toml`.
+
+## Settlements 2.0: Guard Helper (`settlements2_guard_helper`)
+
+Optional, client side. On a server running Guards, a player's game finds the walking paths for the guards near them,
+taking that work off the server. It cannot control the guards:
+
+- It only ever sends back a list of places. The server checks every path in full against its own world (each step a
+  guard can really take, from where the guard stands to where it is going, not too long) before a guard walks it.
+- Each path is asked of two helpers. If they disagree (one finds a path, the other says there is none) or neither
+  answers with a path that holds, the server finds the path itself.
+- A helper shown wrong three times within ten minutes is blacklisted (`config/settlements2_guards-blacklist.txt`) and
+  asked nothing more. Three strikes rather than one, because an honest helper's blocks can lag a moment behind the
+  server's.
+- The code is all open (GPL-3.0). No mod can prove to a server which code it is running, open or closed, so nothing is
+  trusted on a helper's word: every answer is checked.
+
 
 ## Needs
 
@@ -80,7 +98,8 @@ Java 25 (the planner core alone builds on Java 21).
 | `core/` | the planner: pure Java with no Minecraft code (a test enforces it) |
 | `fabric/` | Settlements 2.0, the mod; it compiles `core` into its jar |
 | `roads/` | Settlements 2.0: Roads |
-| `guards/` | Settlements 2.0: Guards (server side, needs Carpet) |
+| `guards/` | Settlements 2.0: Guards (server side, needs Carpet); `guards/src/common` is the path code shared with the helper |
+| `guards-helper/` | Settlements 2.0: Guard Helper (client side, optional) |
 | `preview/` | renders plans to PNG maps without the game |
 
 ## Licence and credits

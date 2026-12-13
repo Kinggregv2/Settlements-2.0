@@ -38,6 +38,8 @@ public final class NoiseTerrain implements TerrainSource {
    /** The router's final density: solid above 0 (before the generator's cell interpolation). */
    private final net.minecraft.world.level.levelgen.densityfunction.DensitySampler fin;
    private final net.minecraft.world.level.biome.Climate.Sampler climate;
+   /** The biome source's resolver over `climate`, made once (it holds nothing but the sampler). */
+   private final net.minecraft.world.level.biome.BiomeResolver resolver;
    private static final double DENSITY_BLOCKS = 8.0;
    private static final net.minecraft.world.level.levelgen.densityfunction.SamplerContext POINT =
       net.minecraft.world.level.levelgen.densityfunction.SamplerContext.EMPTY_UNCACHED;
@@ -76,6 +78,7 @@ public final class NoiseTerrain implements TerrainSource {
       this.initial = this.random.getSampler(pointwise(router.chunkSurfaceLevel()));
       this.fin = this.random.getSampler(pointwise(router.finalDensity()));
       this.climate = this.random.createClimateSampler(POINT);
+      this.resolver = this.generator.getBiomeSource().createResolver(this.climate);
       this.exact = exact;
       this.sea = this.generator.getSeaLevel();
       this.minY = level.getMinY();
@@ -123,10 +126,10 @@ public final class NoiseTerrain implements TerrainSource {
             int x = (i - 4) * 500 + 123;
             int z = (j - 4) * 500 + 321;
             int y = this.generator.getBaseHeight(x, z, Heightmap.Types.OCEAN_FLOOR_WG, this.level, this.random) - 1;
-            double below = this.density(x, y, z);
-            double above = this.density(x, y + 1, z);
-            if (!Double.isNaN(below) && !Double.isNaN(above)) {
-               at.add((below + above) / 2.0);
+            // (The density between the top solid block and the air over it: (surface - y - 0.5) / DENSITY_BLOCKS, one read.)
+            double surface = this.initial.sampleValue(POINT, x, 0, z);
+            if (!Double.isNaN(surface)) {
+               at.add((surface - y - 0.5) / DENSITY_BLOCKS);
             }
          }
       }
@@ -286,7 +289,7 @@ public final class NoiseTerrain implements TerrainSource {
          }
 
          long biomeNs = 0L;
-         var source = this.generator.getBiomeSource().createResolver(this.climate);
+         var source = this.resolver;
          for (int i = n; i < 2 * n; i++) {
             int[] p = places[i];
             long t0 = System.nanoTime();
@@ -429,7 +432,7 @@ public final class NoiseTerrain implements TerrainSource {
       return this.biomes.get(qx, qy, qz, (x, y, z) -> {
          long t0 = System.nanoTime();
          try {
-            return this.generator.getBiomeSource().createResolver(sampler).getNoiseBiome(x, y, z);
+            return (sampler == this.climate ? this.resolver : this.generator.getBiomeSource().createResolver(sampler)).getNoiseBiome(x, y, z);
          } finally {
             this.biomeNanos.add(System.nanoTime() - t0);
          }
@@ -594,8 +597,9 @@ public final class NoiseTerrain implements TerrainSource {
     */
    public int[] compare(int x, int z) {
       double[] exact = this.exact(x, z);
-      int fast = this.surface(x, z, this.threshold);
-      return new int[]{(int)exact[0], Double.isNaN(exact[1]) ? 0 : 1, fast, this.surface(x, z, SOLID), this.refine(x, z, fast)};
+      double surface = this.initial.sampleValue(POINT, x, 0, z);
+      int fast = this.top(surface, this.threshold);
+      return new int[]{(int)exact[0], Double.isNaN(exact[1]) ? 0 : 1, fast, this.top(surface, SOLID), this.refine(x, z, fast)};
    }
 
    /**
@@ -605,16 +609,12 @@ public final class NoiseTerrain implements TerrainSource {
     * made choosing a big world's sites take many minutes.)
     */
    private int surface(int x, int z, double threshold) {
-      double top = this.initial.sampleValue(POINT, x, 0, z) - DENSITY_BLOCKS * threshold;
-      int y = (int)Math.ceil(top) - 1;
+      return this.top(this.initial.sampleValue(POINT, x, 0, z), threshold);
+   }
+
+   /** The top solid y over a column whose preliminary surface is `surface`, at a threshold. */
+   private int top(double surface, double threshold) {
+      int y = (int)Math.ceil(surface - DENSITY_BLOCKS * threshold) - 1;
       return Math.max(this.minY, Math.min(this.maxY, y));
-   }
-
-   private boolean solid(int x, int y, int z, double threshold) {
-      return this.density(x, y, z) > threshold;
-   }
-
-   private double density(int x, int y, int z) {
-      return (this.initial.sampleValue(POINT, x, 0, z) - y) / DENSITY_BLOCKS;
    }
 }

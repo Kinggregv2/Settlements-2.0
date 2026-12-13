@@ -90,6 +90,11 @@ final class GuardManager {
       int pause;
       Vec3 last = Vec3.ZERO;
       int stuck;
+      /** The path being walked (found by a helper or the server, checked), the next place on it, and what it leads to. */
+      List<net.minecraft.core.BlockPos> path = List.of();
+      int step;
+      double[] pathFor;
+      boolean asking;
 
       Slot(Town town, Posts.Post post, String name) {
          this.town = town;
@@ -325,6 +330,10 @@ final class GuardManager {
       double dx = dest[0] - p.getX();
       double dz = dest[2] - p.getZ();
       if (Math.hypot(dx, dz) > 1.2) {
+         if (followPath(level, slot, pack, dest)) {
+            return;
+         }
+
          walk(level, slot, pack, dest[0], dest[2], false, null);
          return;
       }
@@ -347,6 +356,107 @@ final class GuardManager {
             pack.look(post.yaw(), 0.0F);
          }
       }
+   }
+
+   /**
+    * Walking the path to `dest`: asked for once (of the helpers or the server, PathService) when the guard sets off; while
+    * it is being found, or where there is none, the guard walks straight as before (false).
+    */
+   private static boolean followPath(ServerLevel level, Slot slot, EntityPlayerActionPack pack, double[] dest) {
+      ServerPlayer p = slot.player;
+      if (slot.pathFor == null || !java.util.Arrays.equals(slot.pathFor, dest)) {
+         slot.pathFor = dest;
+         slot.path = List.of();
+         slot.step = 0;
+         net.minecraft.core.BlockPos start = net.minecraft.core.BlockPos.containing(p.getX(), p.getY() + 0.5, p.getZ());
+         int gx = (int)Math.floor(dest[0]);
+         int gz = (int)Math.floor(dest[2]);
+         if (!level.hasChunk(gx >> 4, gz >> 4) || !com.settlements2.guards.common.GuardPaths.standable(level, start)) {
+            return false;
+         }
+
+         net.minecraft.core.BlockPos goal = stand(level, gx, gz, dest[1]);
+         if (goal == null) {
+            return false;
+         }
+
+         slot.asking = true;
+         ServerPlayer asker = p;
+         PathService.find(level, start, goal, path -> {
+            // (Still the same guard going the same way: else the answer is for nothing.)
+            if (slot.player == asker && java.util.Arrays.equals(slot.pathFor, dest)) {
+               slot.path = path;
+               slot.step = path.isEmpty() ? 0 : 1;
+            }
+
+            slot.asking = false;
+         });
+      }
+
+      if (slot.path.isEmpty() || slot.step >= slot.path.size()) {
+         return false;
+      }
+
+      net.minecraft.core.BlockPos next = slot.path.get(slot.step);
+      double nx = next.getX() + 0.5;
+      double nz = next.getZ() + 0.5;
+      if (Math.hypot(nx - p.getX(), nz - p.getZ()) < 0.45 && Math.abs(p.getY() - next.getY()) < 1.2) {
+         slot.step++;
+         if (slot.step >= slot.path.size()) {
+            return false;
+         }
+
+         next = slot.path.get(slot.step);
+         nx = next.getX() + 0.5;
+         nz = next.getZ() + 0.5;
+      }
+
+      pack.look(Posts.yaw(nx - p.getX(), nz - p.getZ()), 0.0F);
+      pack.setForward(1.0F);
+      pack.setSprinting(false);
+      if (next.getY() > p.getY() + 0.5 && p.onGround()) {
+         pack.start(EntityPlayerActionPack.ActionType.JUMP, EntityPlayerActionPack.Action.once());
+      }
+
+      if (tick % 20 == 0) {
+         slot.stuck = p.position().distanceToSqr(slot.last) < 0.25 ? slot.stuck + 1 : 0;
+         slot.last = p.position();
+      }
+
+      if (slot.stuck >= 8) {
+         // (Off its path for long: put on the next place of it.)
+         slot.stuck = 0;
+         p.teleportTo(nx, next.getY(), nz);
+      }
+
+      return true;
+   }
+
+   /**
+    * The nearest place a guard can stand at a post or patrol stop (x, z; at height y, or the ground there): the stop itself
+    * may be a lamp post, so the places round it, and a few blocks down from the top, are tried.
+    */
+   private static net.minecraft.core.BlockPos stand(ServerLevel level, int x, int z, double y) {
+      for (int r = 0; r <= 2; r++) {
+         for (int dx = -r; dx <= r; dx++) {
+            for (int dz = -r; dz <= r; dz++) {
+               if (Math.max(Math.abs(dx), Math.abs(dz)) != r) {
+                  continue;
+               }
+
+               int top = y != Integer.MIN_VALUE ? (int)y + 1
+                  : level.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x + dx, z + dz);
+               for (int fy = top; fy >= top - 6; fy--) {
+                  net.minecraft.core.BlockPos at = new net.minecraft.core.BlockPos(x + dx, fy, z + dz);
+                  if (com.settlements2.guards.common.GuardPaths.standable(level, at)) {
+                     return at;
+                  }
+               }
+            }
+         }
+      }
+
+      return null;
    }
 
    /** The guard's own place: its post, or where its patrol is going. */
@@ -462,9 +572,78 @@ final class GuardManager {
       }
    }
 
+   /**
+    * The path search and its checker tried on every guard out: a path found to where it is going must check as valid;
+    * the same path with one place moved, cut short or not from the guard must not (what a spoofed helper might send).
+    */
+   static String selftest(ServerLevel level) {
+      int found = 0;
+      int valid = 0;
+      int caught = 0;
+      int tampered = 0;
+      StringBuilder why = new StringBuilder();
+      for (Town town : TOWNS.values()) {
+         for (Slot slot : town.slots) {
+            ServerPlayer p = slot.player;
+            if (p == null) {
+               continue;
+            }
+
+            Posts.Post post = slot.post;
+            double[] dest = post.route().isEmpty() ? new double[]{post.x(), post.y(), post.z()} : post.route().get((slot.route + 1) % post.route().size());
+            int gx = (int)Math.floor(dest[0]);
+            int gz = (int)Math.floor(dest[2]);
+            if (!level.hasChunk(gx >> 4, gz >> 4)) {
+               continue;
+            }
+
+            net.minecraft.core.BlockPos start = net.minecraft.core.BlockPos.containing(p.getX(), p.getY() + 0.5, p.getZ());
+            net.minecraft.core.BlockPos goal = stand(level, gx, gz, dest[1]);
+            if (goal == null) {
+               why.append(" [").append(slot.name).append(": no place to stand at ").append(gx).append(", ").append(gz).append("]");
+               continue;
+            }
+            List<net.minecraft.core.BlockPos> path = com.settlements2.guards.common.GuardPaths.find(level, start, goal, com.settlements2.guards.common.GuardPaths.MAX_NODES);
+            if (path.size() < 3) {
+               why.append(" [").append(slot.name).append(": from ").append(start.toShortString()).append(com.settlements2.guards.common.GuardPaths.standable(level, start) ? "" : " (not standable: " + level.getBlockState(start.below()) + " / "
+                     + level.getBlockState(start) + " / " + level.getBlockState(start.above()) + ", guard at y " + String.format("%.2f", p.getY()) + ")")
+                  .append(" to ").append(goal.toShortString()).append(", ").append(path.size()).append(" places]");
+               continue;
+            }
+
+            found++;
+            java.util.function.Predicate<net.minecraft.core.BlockPos> loaded = b -> level.hasChunk(b.getX() >> 4, b.getZ() >> 4);
+            if (com.settlements2.guards.common.GuardPaths.check(level, loaded, start, goal, path) == com.settlements2.guards.common.GuardPaths.Check.VALID) {
+               valid++;
+            }
+
+            List<List<net.minecraft.core.BlockPos>> bad = new ArrayList<>();
+            List<net.minecraft.core.BlockPos> moved = new ArrayList<>(path);
+            moved.set(path.size() / 2, path.get(path.size() / 2).above(6));
+            bad.add(moved);
+            bad.add(path.subList(0, path.size() / 2));
+            List<net.minecraft.core.BlockPos> elsewhere = new ArrayList<>(path);
+            elsewhere.set(0, start.offset(3, 0, 3));
+            bad.add(elsewhere);
+            List<net.minecraft.core.BlockPos> jump = new ArrayList<>(path);
+            jump.remove(path.size() / 2);
+            jump.remove(path.size() / 2);
+            bad.add(jump);
+            for (List<net.minecraft.core.BlockPos> b : bad) {
+               tampered++;
+               if (com.settlements2.guards.common.GuardPaths.check(level, loaded, start, goal, b) != com.settlements2.guards.common.GuardPaths.Check.VALID) {
+                  caught++;
+               }
+            }
+         }
+      }
+
+      return "path selftest: " + found + " paths found, " + valid + " checked valid; " + caught + " of " + tampered + " tampered paths rejected" + why;
+   }
+
    static String status() {
       StringBuilder b = new StringBuilder();
-      b.append(GUARDS.size()).append(" guards out in ").append(TOWNS.size()).append(" settlements");
+      b.append(GUARDS.size()).append(" guards out in ").append(TOWNS.size()).append(" settlements; ").append(PathService.status());
       for (Town town : TOWNS.values()) {
          int out = 0;
          for (Slot slot : town.slots) {

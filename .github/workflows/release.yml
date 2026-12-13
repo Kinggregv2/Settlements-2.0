@@ -31,11 +31,11 @@ jobs:
       - name: Build the jars
         run: |
           chmod +x gradlew
-          ./gradlew --no-daemon :fabric:jar :roads:jar :guards:jar
+          ./gradlew --no-daemon :fabric:jar :roads:jar :guards:jar :guards-helper:jar
       - name: Pack the client and server downloads
         run: |
           mkdir -p out/client out/server
-          cp fabric/build/libs/*.jar roads/build/libs/*.jar out/client/
+          cp fabric/build/libs/*.jar roads/build/libs/*.jar guards-helper/build/libs/*.jar out/client/
           cp fabric/build/libs/*.jar roads/build/libs/*.jar guards/build/libs/*.jar out/server/
           (cd out/client && zip ../Settlements2-client-mc26.3.zip *.jar)
           (cd out/server && zip ../Settlements2-server-mc26.3.zip *.jar)
@@ -50,3 +50,4 @@ jobs:
             out/Settlements2-client-mc26.3.zip
             out/Settlements2-server-mc26.3.zip
             out/server/*.jar
+            guards-helper/build/libs/*.jar
