@@ -2385,8 +2385,21 @@ final class ChunkLayout {
       }
 
       double gap = this.b.walls.moat ? FIELD_GAP + MOAT_BERM + MOAT_WIDTH + 2.0 : FIELD_GAP;
+      // (Most of a chunk's columns answered from one distance: the wall is at least middleOff - |p - middle| from p. The
+      // wall's outline has hundreds of corners, and this was asked for every column of every field chunk.)
+      if (Double.isNaN(this.middleOff)) {
+         this.middleOff = Shapes.edge(this.x0 + 8.0, this.z0 + 8.0, this.outerWall);
+      }
+
+      if (this.middleOff - Fast.hypot(px - (this.x0 + 8.0), pz - (this.z0 + 8.0)) >= gap) {
+         return false;
+      }
+
       return Shapes.edge(px, pz, this.outerWall) < gap;
    }
+
+   /** How far the chunk's middle is from the outer wall's line (NaN: not measured yet; offWall). */
+   private double middleOff = Double.NaN;
 
    /**
     * A field strip's gates {x, z, facing, and again}, an empty list where it is fenced but its block's gates fall on other
@@ -5731,18 +5744,41 @@ final class ChunkLayout {
     * tower or a gate). The piece, the place along the walls and whether it is a run's end are kept (hoardPiece,
     * hoardAlong, hoardEnd).
     */
+   /** The castles and wall pieces near this chunk (hoarding; null: not gathered yet). */
+   private List<Castles> hoardCastles;
+   private List<WallLayout.Piece> hoardPieces;
+
    private int hoarding(int x, int z) {
       double px = x + 0.5;
       double pz = z + 0.5;
       // (In the world a castle placed from its template (CastleWalls.prebuilt()) carries its own wall's faces on the ground it
       // owns: none of the world's beside it, where they stood loose by a city's or capital's own curtain.)
-      for (Castles c : this.b.castles()) {
+      boolean here = x >= this.x0 && x < this.x0 + 16 && z >= this.z0 && z < this.z0 + 16;
+      if (here && this.hoardCastles == null) {
+         // (Once a chunk: the castles and wall pieces that can matter to its columns. Each column measured them all before.)
+         this.hoardCastles = new ArrayList<>();
+         for (Castles c : this.b.castles()) {
+            if (c.template != null && Shapes.edge(this.x0 + 8.0, this.z0 + 8.0, c.line) - 11.32 <= 8.0) {
+               this.hoardCastles.add(c);
+            }
+         }
+
+         this.hoardPieces = new ArrayList<>();
+         for (WallLayout.Piece p : this.b.walls.pieces) {
+            if (Math.min(p.ax(), p.bx()) <= this.x0 + 16 + 6 && Math.max(p.ax(), p.bx()) >= this.x0 - 6 && Math.min(p.az(), p.bz()) <= this.z0 + 16 + 6
+               && Math.max(p.az(), p.bz()) >= this.z0 - 6) {
+               this.hoardPieces.add(p);
+            }
+         }
+      }
+
+      for (Castles c : here ? this.hoardCastles : this.b.castles()) {
          if (c.template != null && Shapes.edge(px, pz, c.line) <= 8.0 && !c.owns(x, z)) {
             return 0;
          }
       }
 
-      for (WallLayout.Piece p : this.b.walls.pieces) {
+      for (WallLayout.Piece p : here ? this.hoardPieces : this.b.walls.pieces) {
          if (Math.min(p.ax(), p.bx()) > px + 6 || Math.max(p.ax(), p.bx()) < px - 6 || Math.min(p.az(), p.bz()) > pz + 6
             || Math.max(p.az(), p.bz()) < pz - 6) {
             continue;

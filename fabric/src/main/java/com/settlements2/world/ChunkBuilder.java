@@ -32,8 +32,61 @@ public final class ChunkBuilder {
    private ChunkBuilder() {
    }
 
-   /** The chunk's land as generated: the top solid block, and whether water stands over it. */
+   /**
+    * The chunk's land as generated: the top solid block, and whether water stands over it (a river's or not). Each
+    * column is read once and kept: the layout asks for the same columns many times (about 80 reads a column before),
+    * and it runs before anything of the chunk is built, so the land it reads does not change meanwhile.
+    */
    public static RealGround real(WorldGenLevel level) {
+      return new RealGround() {
+         /** Per column: its ground, and 1 = dry, 2 = water, 3 = a river's water (0: river not asked yet, see `river`). */
+         private final it.unimi.dsi.fastutil.longs.Long2LongOpenHashMap seen = new it.unimi.dsi.fastutil.longs.Long2LongOpenHashMap();
+
+         private long column(int x, int z) {
+            long key = ((long)x << 32) ^ (z & 0xffffffffL);
+            long v = this.seen.getOrDefault(key, Long.MIN_VALUE);
+            if (v == Long.MIN_VALUE) {
+               int ground = groundTop(level, x, z);
+               boolean wet = !level.getFluidState(new BlockPos(x, ground + 1, z)).isEmpty();
+               v = ((long)ground << 8) | (wet ? 4 : 1);
+               this.seen.put(key, v);
+            }
+
+            return v;
+         }
+
+         @Override
+         public int ground(int x, int z) {
+            return (int)(this.column(x, z) >> 8);
+         }
+
+         @Override
+         public boolean water(int x, int z) {
+            return (this.column(x, z) & 0xFF) != 1;
+         }
+
+         @Override
+         public boolean river(int x, int z) {
+            long v = this.column(x, z);
+            int state = (int)(v & 0xFF);
+            if (state == 1) {
+               return false;
+            }
+
+            if (state == 4) {
+               // (Water: whether a river's, read once.)
+               BlockPos above = new BlockPos(x, (int)(v >> 8) + 1, z);
+               state = level.getBiome(above).is(net.minecraft.tags.BiomeTags.IS_RIVER) ? 3 : 2;
+               this.seen.put(((long)x << 32) ^ (z & 0xffffffffL), (v & ~0xFFL) | state);
+            }
+
+            return state == 3;
+         }
+      };
+   }
+
+   /** The land read afresh each time (for work that reads it again after building on it: the roads). */
+   public static RealGround liveReal(WorldGenLevel level) {
       return new RealGround() {
          @Override
          public int ground(int x, int z) {

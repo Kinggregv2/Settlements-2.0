@@ -97,6 +97,15 @@ public final class PlanService {
     * makes (the overworld's; false for any other, or before the atlas is read). Waits for the plans that may.
     */
    public static boolean uses(net.minecraft.world.level.chunk.ChunkGenerator generator, double minX, double minZ, double maxX, double maxZ) {
+      return uses(generator, minX, minZ, maxX, maxZ, true);
+   }
+
+   /**
+    * As uses, but with `wait` false a site whose plan is not made yet counts as using the box wherever its land may
+    * reach (the atlas's own reach and territory): no wait at all, at the price of a wider berth. For a village's gap of a
+    * couple of hundred blocks, where the exact edge of a town's land does not matter.
+    */
+   public static boolean uses(net.minecraft.world.level.chunk.ChunkGenerator generator, double minX, double minZ, double maxX, double maxZ, boolean wait) {
       State s = state;
       if (s == null || s.level().getChunkSource().getGenerator() != generator || !S2Config.ENABLED.get()) {
          return false;
@@ -104,6 +113,13 @@ public final class PlanService {
 
       for (Atlas.Site site : s.atlas().forBox(minX, minZ, maxX, maxZ)) {
          try {
+            if (!wait) {
+               java.util.concurrent.CompletableFuture<BuildPlan> made = s.queue().get(site.id());
+               if (made == null || !made.isDone()) {
+                  return true;
+               }
+            }
+
             BuildPlan plan = await(s, site);
             if (plan != null && plan.uses(minX, minZ, maxX, maxZ)) {
                return true;
@@ -253,6 +269,28 @@ public final class PlanService {
     * overworld loads, before its spawn chunks, from the last of the load handlers (LOWEST), so every other mod's setup for
     * the level is done first (Worldgen Accelerator's GPU programs, for one).
     */
+   /** How near a player a settlement's land comes before its plan is made, on a world opened again (blocks). */
+   private static final double NEAR = 1024.0;
+
+   /**
+    * The plans of the settlements near any player asked for (every few seconds, from the server's tick): on a world
+    * opened again only these are made, before a player reaches them (each chunk would wait for its town's plan else).
+    */
+   public static void nearPlayers(net.minecraft.server.MinecraftServer server) {
+      State s = state;
+      if (s == null || s.queue().isShutdown() || s.queue().closing()) {
+         return;
+      }
+
+      for (net.minecraft.server.level.ServerPlayer p : s.level().players()) {
+         for (Atlas.Site site : s.atlas().sites) {
+            if (s.queue().get(site.id()) == null && Fast.hypot(site.x() - p.getX(), site.z() - p.getZ()) <= NEAR + site.reach() * 0.5) {
+               plan(s, site);
+            }
+         }
+      }
+   }
+
    /** Whether the world is open to play (see playing). */
    private static volatile boolean opened;
 
@@ -442,8 +480,13 @@ public final class PlanService {
          List<Atlas.Site> order = new ArrayList<>(planned.sites);
          double[] first = player(level, o.centreX, o.centreZ);
          order.sort(Comparator.comparingDouble(site -> Fast.hypot(site.x() - first[0], site.z() - first[1])));
+         // (A world opened again plans only what is near: its roads are read back from the world, and a chunk, a guard or a
+         // field asks for the plans it needs; the rest wait until a player comes near, see nearPlayers. A new world plans
+         // them all, its roads being routed between every one.)
          for (Atlas.Site site : com.settlements2.Smoke.skipsHold() ? List.<Atlas.Site>of() : order) {
-            plan(fresh, site);
+            if (newWorld || Fast.hypot(site.x() - first[0], site.z() - first[1]) <= NEAR + site.reach() * 0.5) {
+               plan(fresh, site);
+            }
          }
 
          return fresh;

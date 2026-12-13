@@ -152,7 +152,8 @@ final class RoadBuilder implements Decoration.Layer {
       }
 
       long t0 = System.nanoTime();
-      RealGround real = ChunkBuilder.real(level);
+      // (Read afresh: the signs, hubs and camps read the ground again after the road is laid.)
+      RealGround real = ChunkBuilder.liveReal(level);
       RoadChunk.Land land = new RoadChunk.Land() {
          @Override
          public int ground(int x, int z) {

@@ -55,10 +55,10 @@ public final class NoiseTerrain implements TerrainSource {
    private final java.util.concurrent.atomic.LongAdder biomeNanos = new java.util.concurrent.atomic.LongAdder();
    /**
     * The biomes read, by quart position (the performance pass, 2026-11-25, "Biome read cache"): the atlas asks two
-    * questions of one cell at each of its points, and a site's climate is asked again and again. 65,536 slots.
+    * questions of one cell at each of its points, and a site's climate is asked again and again. 524,288 slots (65,536 until 2026-12-13: a capital's area alone is about 300,000 cells).
     */
    private final com.settlements2.core.terrain.QuartCache<net.minecraft.core.Holder<net.minecraft.world.level.biome.Biome>> biomes =
-      new com.settlements2.core.terrain.QuartCache<>(16);
+      new com.settlements2.core.terrain.QuartCache<>(19);
    /**
     * Free TerraForged's rivers flow above the sea level, so the planner took them for land and planned the town across
     * them (user, 2026-10-14: "settlements generating on FTF rivers will try to leave the rivers alone so the rivers go

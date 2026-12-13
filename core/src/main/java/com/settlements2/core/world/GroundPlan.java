@@ -1176,15 +1176,24 @@ public final class GroundPlan {
             return;
          }
 
-         double[] b = Shapes.box(line);
-         int i0 = Math.max(0, (int)Math.floor((b[0] - r - this.minX) / STEP));
-         int i1 = Math.min(this.nx - 1, (int)Math.ceil((b[2] + r - this.minX) / STEP));
-         int j0 = Math.max(0, (int)Math.floor((b[1] - r - this.minZ) / STEP));
-         int j1 = Math.min(this.nz - 1, (int)Math.ceil((b[3] + r - this.minZ) / STEP));
-         for (int i = i0; i <= i1; i++) {
-            for (int j = j0; j <= j1; j++) {
-               if (Shapes.polyline(this.x(i), this.z(j), line) <= r) {
-                  f.at(i * this.nz + j);
+         // Segment by segment, over the cells round each only (a cell within r of the line is within r of one of its
+         // segments), each cell called back once. (It went over the line's whole box, measuring every cell against every
+         // segment: for a town wall's ring, the whole town against hundreds of segments.)
+         java.util.BitSet seen = new java.util.BitSet(this.n);
+         for (int k = 0; k + 1 < line.size(); k++) {
+            double[] a = line.get(k);
+            double[] e = line.get(k + 1);
+            int i0 = Math.max(0, (int)Math.floor((Math.min(a[0], e[0]) - r - this.minX) / STEP));
+            int i1 = Math.min(this.nx - 1, (int)Math.ceil((Math.max(a[0], e[0]) + r - this.minX) / STEP));
+            int j0 = Math.max(0, (int)Math.floor((Math.min(a[1], e[1]) - r - this.minZ) / STEP));
+            int j1 = Math.min(this.nz - 1, (int)Math.ceil((Math.max(a[1], e[1]) + r - this.minZ) / STEP));
+            for (int i = i0; i <= i1; i++) {
+               for (int j = j0; j <= j1; j++) {
+                  int c = i * this.nz + j;
+                  if (!seen.get(c) && Shapes.segment(this.x(i), this.z(j), a, e) <= r) {
+                     seen.set(c);
+                     f.at(c);
+                  }
                }
             }
          }

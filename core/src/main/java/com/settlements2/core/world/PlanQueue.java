@@ -72,7 +72,6 @@ public final class PlanQueue<V> {
       this.pool = new ThreadPoolExecutor(threads, threads, 0L, TimeUnit.MILLISECONDS, new PriorityBlockingQueue<>(), threadFactory);
    }
 
-   /** The plan of site `id`, if asked already (null otherwise). */
    /**
     * The threads planning from now on: fewer finish the plan in hand and end; more start at once (a new world's loading
     * screen plans with many, the game being played beside them with few).
@@ -92,6 +91,7 @@ public final class PlanQueue<V> {
       return this.pool.getMaximumPoolSize();
    }
 
+   /** The plan of site `id`, if asked already (null otherwise). */
    public CompletableFuture<V> get(int id) {
       return this.plans.get(id);
    }

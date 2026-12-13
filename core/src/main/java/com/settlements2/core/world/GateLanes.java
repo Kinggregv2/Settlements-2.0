@@ -190,11 +190,30 @@ final class GateLanes {
          }
       }
 
+      // (The cells within 2 of the outer wall's line, marked segment by segment over the cells round each: measuring every
+      // cell against the whole wall took most of this.)
+      boolean[] byWall = new boolean[w * h];
+      for (int k = 0; k < outer.size(); k++) {
+         double[] a = outer.get(k);
+         double[] e = outer.get((k + 1) % outer.size());
+         int cx0 = Math.max(0, (int)Math.floor((Math.min(a[0], e[0]) - 2.0 - ox) / CELL));
+         int cx1 = Math.min(w - 1, (int)Math.ceil((Math.max(a[0], e[0]) + 2.0 - ox) / CELL));
+         int cz0 = Math.max(0, (int)Math.floor((Math.min(a[1], e[1]) - 2.0 - oz) / CELL));
+         int cz1 = Math.min(h - 1, (int)Math.ceil((Math.max(a[1], e[1]) + 2.0 - oz) / CELL));
+         for (int cz = cz0; cz <= cz1; cz++) {
+            for (int cx = cx0; cx <= cx1; cx++) {
+               if (!byWall[cz * w + cx] && Shapes.segment(ox + cx * CELL, oz + cz * CELL, a, e) < 2.0) {
+                  byWall[cz * w + cx] = true;
+               }
+            }
+         }
+      }
+
       for (int i = 0; i < state.length; i++) {
          if (state[i] == 0 || state[i] == 3) {
             double x = ox + (i % w) * CELL;
             double z = oz + (i / w) * CELL;
-            if (Shapes.inside(outer, x, z) || Shapes.edge(x, z, outer) < 2.0 || water != null && water.test(x, z)) {
+            if (byWall[i] || Shapes.inside(outer, x, z) || water != null && water.test(x, z)) {
                state[i] = 2;
             } else if (state[i] == 0) {
                state[i] = 1;

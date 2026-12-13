@@ -37,8 +37,10 @@ public final class VillageFilter {
       }
 
       // (A village's start keeps the config's gap from a settlement's land, vanillaVillages.gap, 200 by default.)
-      int m = village(structure) ? S2Config.VILLAGE_GAP.get() : MARGIN;
-      return PlanService.uses(generator, pos.getMinBlockX() - m, pos.getMinBlockZ() - m, pos.getMaxBlockX() + m, pos.getMaxBlockZ() + m);
+      boolean village = village(structure);
+      int m = village ? S2Config.VILLAGE_GAP.get() : MARGIN;
+      // (A village never waits for a plan: with its wide gap, a town not planned yet is kept clear of by its reach.)
+      return PlanService.uses(generator, pos.getMinBlockX() - m, pos.getMinBlockZ() - m, pos.getMaxBlockX() + m, pos.getMaxBlockZ() + m, !village);
    }
 
    public static boolean suppressed(Holder<Structure> structure) {

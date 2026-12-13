@@ -39,6 +39,11 @@ public final class S2Events {
 
    static void register() {
       net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents.SERVER_STARTED.register(S2Events::onServerStarted);
+      net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents.END_SERVER_TICK.register(server -> {
+         if (server.getTickCount() % 100 == 0 && S2Config.ENABLED.get()) {
+            PlanService.nearPlayers(server);
+         }
+      });
       net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents.SERVER_STOPPING.register(s -> PlanService.stop());
       net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents.SERVER_STOPPED.register(s -> PlanService.stopped());
       net.fabricmc.fabric.api.event.lifecycle.v1.ServerLevelEvents.LOAD.register((server, level) -> onLevelLoad(level));

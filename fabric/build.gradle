@@ -32,6 +32,10 @@ loom {
             runDir = 'run'
             property 'settlements2.smoke', 'true'
             vmArgs '-Xmx3g', '-XX:MaxMetaspaceSize=512m', '-XX:ReservedCodeCacheSize=128m', '-XX:ActiveProcessorCount=4'
+            // (-Ps2.jfr=<file>: a Java Flight Recorder profile of the run.)
+            if (providers.gradleProperty('s2.jfr').isPresent()) {
+                vmArgs "-XX:StartFlightRecording=filename=${providers.gradleProperty('s2.jfr').get()},settings=profile"
+            }
             property 'settlements2.smoke.tier', providers.gradleProperty('s2.smokeTier').getOrElse('')
             property 'settlements2.smoke.climate', providers.gradleProperty('s2.smokeClimate').getOrElse('')
             property 'settlements2.smoke.at', providers.gradleProperty('s2.smokeAt').getOrElse('')

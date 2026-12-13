@@ -48,10 +48,30 @@ final class TradeBuildings {
 
       // (Clear of the buildings next door by a block and a half: the template's air would cut their eaves, shutters and
       // sills where they reach over the lot's edge; found 2026-10-31 on 28 of 169 carpenters.)
+      // (Only the wall pieces and towers that come near the lot are measured, per block of it: a town's walls have hundreds.)
+      List<WallLayout.Piece> pieces = new java.util.ArrayList<>();
+      List<WallLayout.Tower> towers = new java.util.ArrayList<>();
+      double[] box = Shapes.box(p.outline());
+      double m = 16.0;
+      for (WallLayout.Piece w : b.walls.pieces) {
+         double r = w.half() + 3.0 + m;
+         if (Math.max(w.ax(), w.bx()) + r >= box[0] && Math.min(w.ax(), w.bx()) - r <= box[2]
+            && Math.max(w.az(), w.bz()) + r >= box[1] && Math.min(w.az(), w.bz()) - r <= box[3]) {
+            pieces.add(w);
+         }
+      }
+
+      for (WallLayout.Tower t : b.walls.towers) {
+         double r = t.radius() + 3.0 + m;
+         if (t.x() + r >= box[0] && t.x() - r <= box[2] && t.z() + r >= box[1] && t.z() - r <= box[3]) {
+            towers.add(t);
+         }
+      }
+
       Houses.Around clear = new Houses.Around() {
          @Override
          public int height(int x, int z) {
-            return near(b, id, x, z) ? BLOCKED : around.height(x, z);
+            return near(b, id, x, z, pieces, towers) ? BLOCKED : around.height(x, z);
          }
 
          @Override
@@ -75,10 +95,10 @@ final class TradeBuildings {
    }
 
    /** Whether block x, z is within a block and a half of another lot's building (its footprint or a shed). */
-   private static boolean near(BuildPlan b, int id, int x, int z) {
+   private static boolean near(BuildPlan b, int id, int x, int z, List<WallLayout.Piece> pieces, List<WallLayout.Tower> towers) {
       // (And three blocks clear of the town wall and its towers: their roofs and parapets reach over the lots by it.)
       double px = x + 0.5, pz = z + 0.5;
-      for (WallLayout.Piece w : b.walls.pieces) {
+      for (WallLayout.Piece w : pieces) {
          if (Math.min(w.ax(), w.bx()) - w.half() - 3.0 <= px && px <= Math.max(w.ax(), w.bx()) + w.half() + 3.0
             && Math.min(w.az(), w.bz()) - w.half() - 3.0 <= pz && pz <= Math.max(w.az(), w.bz()) + w.half() + 3.0
             && segment(px, pz, w.ax(), w.az(), w.bx(), w.bz()) <= w.half() + 3.0) {
@@ -86,20 +106,33 @@ final class TradeBuildings {
          }
       }
 
-      for (WallLayout.Tower t : b.walls.towers) {
+      for (WallLayout.Tower t : towers) {
          if (Fast.hypot(px - t.x(), pz - t.z()) <= t.radius() + 3.0) {
             return true;
          }
       }
 
-      java.util.Set<Integer> seen = new java.util.HashSet<>();
+      // (The lots of up to four chunks: few, so a short list beats a set made for every block.)
+      int[] seen = new int[16];
+      int seenCount = 0;
       for (int cx = Math.floorDiv(x - 2, 16); cx <= Math.floorDiv(x + 2, 16); cx++) {
          for (int cz = Math.floorDiv(z - 2, 16); cz <= Math.floorDiv(z + 2, 16); cz++) {
             for (int q : b.plots(cx, cz)) {
                CityPlan.Plot plot = b.plan.plots().get(q);
-               if (q == id || !seen.add(q) || plot.footprint() == null) {
+               boolean again = false;
+               for (int k = 0; k < seenCount; k++) {
+                  again |= seen[k] == q;
+               }
+
+               if (q == id || again || plot.footprint() == null) {
                   continue;
                }
+
+               if (seenCount == seen.length) {
+                  seen = java.util.Arrays.copyOf(seen, seen.length * 2);
+               }
+
+               seen[seenCount++] = q;
 
                if (Shapes.inside(plot.footprint(), x + 0.5, z + 0.5) || Shapes.edge(x + 0.5, z + 0.5, plot.footprint()) <= 1.6) {
                   return true;
