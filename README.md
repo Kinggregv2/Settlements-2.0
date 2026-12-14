@@ -1,6 +1,6 @@
 # Settlements 2.0 and Settlements 2.0: Roads
 
-Fabric mods for Minecraft 26.3 that fill a new world with medieval realms as it generates: capitals, cities,
+Fabric mods for Minecraft 1.21.11 to 26.4 that fill a new world with medieval realms as it generates: capitals, cities,
 towns, villages and hamlets, the lands of pillagers between them, and roads joining them all. Everything is planned
 with the world and built as its chunks generate, on the land as it is.
 
@@ -10,8 +10,9 @@ with the world and built as its chunks generate, on the land as it is.
 - **Made with three AIs** (Claude, ChatGPT and Gemini), so expect a lot of bugs and issues.
 - **New worlds only.** Do not use it on an existing world.
 - **Vanilla blocks only.** Nothing from other mods is ever placed (no modded woods, trees or signs).
-- **Fabric 26.3** (Fabric API needed). Ported from the NeoForge 1.21.1 version: FreeTerraForged and Worldgen
-  Accelerator are not on 26.3, so it runs on vanilla terrain.
+- **Fabric, Minecraft 1.21.11, 26.1, 26.1.1, 26.1.2, 26.2, 26.3 and 26.4** (Fabric API needed): one jar per version,
+  each release has them all. Ported from the NeoForge 1.21.1 version: FreeTerraForged and Worldgen Accelerator are not
+  on these versions, so it runs on vanilla terrain.
 - **Slow:** a new world takes a long time to load and to generate. [Worldgen Accelerator](https://github.com/agneht26-dotcom/wgaccel)
   speeds it up a bit.
 - **The first roads take longer to generate** than the ones after them.
@@ -67,10 +68,15 @@ like real players (default skins, in armour with a sword and shield) and show in
 
 ## Building
 
-Java 25 (the planner core alone builds on Java 21).
+Java 25 (the planner core alone builds on Java 21). Each mod is built once per Minecraft version with
+[Stonecutter](https://stonecutter.kikugie.dev/): the sources are kept in their 26.3 form, with `//? if` comments where a
+version differs (most of those calls are in `fabric/src/main/java/com/settlements2/compat/`), and each version's
+dependencies are in `stonecutter.properties.toml`.
 
 ```
-./gradlew build                                   # both mods with all tests; jars in fabric/build/libs and roads/build/libs
+./gradlew assemble                                # every jar, in fabric/versions/VERSION/build/libs (roads/ and guards/ too)
+./gradlew :fabric:26.3:build                      # one version, with all tests
+./gradlew :fabric:1.21.11:runSmoke                # the in-world check on one version (plans and builds a town, then stops)
 ./gradlew -Ps2.coreOnly=true :core:test           # the planner's tests only
 ./gradlew -Ps2.coreOnly=true :preview:run --args="--atlas --out out/atlas.png"   # city maps without the game
 ```

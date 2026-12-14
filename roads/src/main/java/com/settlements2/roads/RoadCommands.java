@@ -3,7 +3,8 @@
  */
 package com.settlements2.roads;
 
-import com.mojang.brigadier.arguments.StringArgumentType;
+import com.settlements2.compat.Mc;
+
 import com.mojang.brigadier.context.CommandContext;
 import com.settlements2.S2Events;
 import com.settlements2.core.road.RoadFinds;
@@ -16,7 +17,6 @@ import java.util.List;
 import net.minecraft.ChatFormatting;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
-import net.minecraft.commands.SharedSuggestionProvider;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.phys.Vec3;
 
@@ -36,11 +36,11 @@ final class RoadCommands {
    static void register(com.mojang.brigadier.CommandDispatcher<net.minecraft.commands.CommandSourceStack> dispatcher) {
       var roads = Commands.literal("roads")
          .executes(ctx -> each(ctx))
-         .then(Commands.argument("what", StringArgumentType.word())
-            .suggests((ctx, builder) -> SharedSuggestionProvider.suggest(Arrays.stream(RoadFinds.What.values()).map(w -> w.word), builder))
-            .executes(ctx -> find(ctx, StringArgumentType.getString(ctx, "what"))));
+         .then(Commands.argument("what", com.settlements2.compat.Args.word())
+            .suggests(Mc.suggestions(() -> Arrays.stream(RoadFinds.What.values()).map(w -> w.word).toList()))
+            .executes(ctx -> find(ctx, com.settlements2.compat.Args.getString(ctx, "what"))));
       // (Brigadier joins this /s2 to Settlements 2's own, whichever is registered first: one /s2, operators only.)
-      dispatcher.register(Commands.literal("s2").requires(Commands.hasPermission(Commands.LEVEL_GAMEMASTERS)).then(roads));
+      dispatcher.register(Commands.literal("s2").requires(Commands.hasPermission(Mc.gamemasters())).then(roads));
    }
 
    /** Every place of a kind on the roads as planned now (none before the roads are). */

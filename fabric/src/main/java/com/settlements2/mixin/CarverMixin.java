@@ -5,7 +5,6 @@ package com.settlements2.mixin;
 
 import com.settlements2.world.Decoration;
 import net.minecraft.server.level.WorldGenRegion;
-import net.minecraft.world.level.StructureManager;
 import net.minecraft.world.level.biome.BiomeManager;
 import net.minecraft.world.level.chunk.ChunkAccess;
 import net.minecraft.world.level.levelgen.NoiseBasedChunkGenerator;
@@ -22,6 +21,16 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
  */
 @Mixin(NoiseBasedChunkGenerator.class)
 public abstract class CarverMixin {
+   //? if >=26.4 {
+   /*@Inject(method = "generateCarvingMask", at = @At("HEAD"), cancellable = true)
+   private void settlements2$noRavines(ChunkAccess chunk, net.minecraft.world.level.levelgen.blending.Blender blender, RandomState random,
+      @org.jspecify.annotations.Nullable WorldGenRegion level, net.minecraft.world.level.biome.NoiseBiomeResolver biomes, net.minecraft.world.level.LevelHeightAccessor height,
+      net.minecraft.world.level.levelgen.VerticalAnchor.Context anchors, org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable<net.minecraft.world.level.chunk.CarvingMask> cir) {
+      if (level != null && Decoration.uncarved(level, chunk)) {
+         cir.setReturnValue(null);
+      }
+   }
+   *///?} else if >=26.3 {
    @Inject(method = "generateCarvers", at = @At("HEAD"), cancellable = true)
    private void settlements2$noRavines(ChunkAccess chunk, net.minecraft.world.level.levelgen.blending.Blender blender,
       net.minecraft.world.level.levelgen.NoiseChunk noiseChunk, RandomState random, BiomeManager biomeManager, @org.jspecify.annotations.Nullable WorldGenRegion level,
@@ -30,4 +39,13 @@ public abstract class CarverMixin {
          ci.cancel();
       }
    }
+   //?} else {
+   /*@Inject(method = "applyCarvers", at = @At("HEAD"), cancellable = true)
+   private void settlements2$noRavines(WorldGenRegion level, long seed, RandomState random, BiomeManager biomeManager,
+      net.minecraft.world.level.StructureManager structures, ChunkAccess chunk, CallbackInfo ci) {
+      if (level != null && Decoration.uncarved(level, chunk)) {
+         ci.cancel();
+      }
+   }
+   *///?}
 }

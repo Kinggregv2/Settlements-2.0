@@ -18,7 +18,13 @@ public final class SavedTypes {
    }
 
    public static <T extends SavedData> SavedDataType<T> type(String name, Supplier<T> fresh, Function<CompoundTag, T> load, BiConsumer<T, CompoundTag> save) {
-      return new SavedDataType<>(Identifier.fromNamespaceAndPath("settlements2", name), fresh,
+      return new SavedDataType<>(
+         //? if >=26.1 {
+         Identifier.fromNamespaceAndPath("settlements2", name),
+         //?} else {
+         /*"settlements2_" + name,
+         *///?}
+         fresh,
          CompoundTag.CODEC.xmap(load, data -> {
             CompoundTag tag = new CompoundTag();
             save.accept(data, tag);

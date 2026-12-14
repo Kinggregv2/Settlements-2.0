@@ -225,7 +225,7 @@ public final class Palette {
          case BUTTON -> Blocks.POLISHED_BLACKSTONE_BUTTON.defaultBlockState();
          case ROOF_TRIM -> this.pick(Blocks.POLISHED_BLACKSTONE_BRICKS, Blocks.POLISHED_BLACKSTONE_BRICKS, Blocks.SMOOTH_SANDSTONE);
          case GILT -> Blocks.GOLD_BLOCK.defaultBlockState();
-         case LIGHTNING_ROD -> Blocks.LIGHTNING_ROD.waxed().unaffected().defaultBlockState();
+         case LIGHTNING_ROD -> com.settlements2.compat.Blk.WAXED_LIGHTNING_ROD.defaultBlockState();
          case COBWEB -> Blocks.COBWEB.defaultBlockState();
          case PORTCULLIS -> Blocks.IRON_BARS.defaultBlockState();
          // (Dark oak in cold lands too, not spruce: the user's 34th list, 1f.14, procedural roofs only.)
@@ -237,7 +237,7 @@ public final class Palette {
          case ROOF_TILE_BROWN -> Blocks.MUD_BRICKS.defaultBlockState();
          case ROOF_THATCH -> Blocks.BAMBOO_MOSAIC.defaultBlockState();
          // (Green copper in temperate lands, RT-2; weathered in cold ones, RC-3; bright in hot ones, RH-6.)
-         case ROOF_COPPER -> this.pick(Blocks.CUT_COPPER.waxed().oxidized(), Blocks.CUT_COPPER.waxed().weathered(), Blocks.CUT_COPPER.waxed().unaffected());
+         case ROOF_COPPER -> this.pick(com.settlements2.compat.Blk.WAXED_OXIDIZED_CUT_COPPER, com.settlements2.compat.Blk.WAXED_WEATHERED_CUT_COPPER, com.settlements2.compat.Blk.WAXED_CUT_COPPER);
          case ROOF_BLACKSTONE -> Blocks.POLISHED_BLACKSTONE_BRICKS.defaultBlockState();
          case ROOF_PRISMARINE -> Blocks.DARK_PRISMARINE.defaultBlockState();
          case ROOF_NETHER -> Blocks.RED_NETHER_BRICKS.defaultBlockState();
@@ -252,7 +252,7 @@ public final class Palette {
          case GARDEN_LEAVES -> Blocks.CHERRY_LEAVES.defaultBlockState().setValue(net.minecraft.world.level.block.LeavesBlock.PERSISTENT, true);
          case GARDEN_PLANT -> Blocks.POTTED_FLOWERING_AZALEA.defaultBlockState();
          case YARD_MUD -> Blocks.MUD.defaultBlockState();
-         case TENT_CLOTH -> Blocks.WOOL.gray().defaultBlockState();
+         case TENT_CLOTH -> com.settlements2.compat.Blk.GRAY_WOOL.defaultBlockState();
          case TENT_POLE -> this.pick(Blocks.SPRUCE_FENCE, Blocks.SPRUCE_FENCE, Blocks.ACACIA_FENCE);
          case LOOT_CHEST -> Blocks.CHEST.defaultBlockState();
          case MAGMA -> Blocks.MAGMA_BLOCK.defaultBlockState();
@@ -261,8 +261,8 @@ public final class Palette {
          case WORKSTATION -> station(0);
          case ROOF_FINIAL -> this.pick(Blocks.DARK_OAK_FENCE, Blocks.SPRUCE_FENCE, Blocks.ACACIA_FENCE);
          case BANNER -> banner(0);
-         case FLAG_CLOTH -> Blocks.WOOL.red().defaultBlockState();
-         case WALL_BANNER -> Blocks.WALL_BANNER.red().defaultBlockState();
+         case FLAG_CLOTH -> com.settlements2.compat.Blk.RED_WOOL.defaultBlockState();
+         case WALL_BANNER -> com.settlements2.compat.Blk.RED_WALL_BANNER.defaultBlockState();
          case WALL_MOSSY -> this.pick(Blocks.MOSSY_STONE_BRICKS, Blocks.MOSSY_COBBLESTONE, Blocks.STONE_BRICKS);
          case HOUSE_FLOOR -> this.pick(Blocks.SPRUCE_PLANKS, Blocks.DARK_OAK_PLANKS, Blocks.ACACIA_PLANKS);
          case HOUSE_WALL -> this.pick(Blocks.COBBLESTONE, Blocks.STONE_BRICKS, Blocks.SANDSTONE);
@@ -276,7 +276,7 @@ public final class Palette {
          case PILLAGER_STAKE -> this.pick(Blocks.DARK_OAK_LOG, Blocks.DARK_OAK_LOG, Blocks.ACACIA_LOG);
          case PILLAGER_SPIKE -> this.pick(Blocks.DARK_OAK_FENCE, Blocks.DARK_OAK_FENCE, Blocks.ACACIA_FENCE);
          case PILLAGER_SPIKE_BAR -> Blocks.IRON_BARS.defaultBlockState();
-         case OMINOUS_BANNER -> Blocks.WALL_BANNER.white().defaultBlockState();
+         case OMINOUS_BANNER -> com.settlements2.compat.Blk.WHITE_WALL_BANNER.defaultBlockState();
          case TIDE -> this.pick(Blocks.MOSSY_COBBLESTONE, Blocks.TUFF, Blocks.TUFF);
          case BARNACLE -> Blocks.DEAD_BRAIN_CORAL_WALL_FAN.defaultBlockState().setValue(BlockStateProperties.WATERLOGGED, false);
          // (The poor houses outside the walls: oak and birch, 0s.11.)
@@ -294,7 +294,7 @@ public final class Palette {
          // (The poor's in cobblestone: the user, 2026-10-29, 0y.31.)
          case CHIMNEY_POOR -> this.pick(Blocks.COBBLESTONE, Blocks.COBBLESTONE, Blocks.MUD_BRICKS);
          case CAMPFIRE -> Blocks.CAMPFIRE.defaultBlockState();
-         case BED_HEAD, BED_FOOT -> Blocks.BED.white().defaultBlockState();
+         case BED_HEAD, BED_FOOT -> com.settlements2.compat.Blk.WHITE_BED.defaultBlockState();
          case CHEST -> Blocks.CHEST.defaultBlockState();
          case FURNACE -> Blocks.FURNACE.defaultBlockState();
          case CRAFTING_TABLE -> Blocks.CRAFTING_TABLE.defaultBlockState();
@@ -361,9 +361,9 @@ public final class Palette {
          case PACKED_ICE -> Blocks.PACKED_ICE.defaultBlockState();
          case IRON_BLOCK -> Blocks.IRON_BLOCK.defaultBlockState();
          case TARGET -> Blocks.TARGET.defaultBlockState();
-         case WOOL_BOLT -> Blocks.WOOL.white().defaultBlockState();
+         case WOOL_BOLT -> com.settlements2.compat.Blk.WHITE_WOOL.defaultBlockState();
          case FLOWER_POT -> Blocks.POTTED_FERN.defaultBlockState();
-         case CARPET -> Blocks.CARPET.white().defaultBlockState();
+         case CARPET -> com.settlements2.compat.Blk.WHITE_CARPET.defaultBlockState();
          case CANDLE -> Blocks.CANDLE.defaultBlockState().setValue(net.minecraft.world.level.block.CandleBlock.LIT, true);
          case WALL_HEAD -> Blocks.SKELETON_WALL_SKULL.defaultBlockState();
          case STONE_STACK -> this.stone.main().first().defaultBlockState();
@@ -374,7 +374,7 @@ public final class Palette {
          case STEP -> this.pick(Blocks.STONE_BRICKS, Blocks.DEEPSLATE_BRICKS, Blocks.STONE_BRICKS);
          case STAIR_WOOD, STEP_WOOD -> this.pick(Blocks.SPRUCE_PLANKS, Blocks.SPRUCE_PLANKS, Blocks.ACACIA_PLANKS);
          case BUTTRESS_LOG -> this.pick(Blocks.DARK_OAK_LOG, Blocks.DARK_OAK_LOG, Blocks.ACACIA_LOG);
-         case FARMLAND -> Blocks.FARMLAND.defaultBlockState().setValue(net.minecraft.world.level.block.FarmlandBlock.MOISTURE, 7);
+         case FARMLAND -> Blocks.FARMLAND.defaultBlockState().setValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.MOISTURE, 7);
          case HAY -> Blocks.HAY_BLOCK.defaultBlockState();
          case WATER -> Blocks.WATER.defaultBlockState();
          case CROP -> Blocks.WHEAT.defaultBlockState();
@@ -511,7 +511,7 @@ public final class Palette {
             case WALL_BANNER -> dyed(facing >> 2, "_wall_banner")
                .setValue(net.minecraft.world.level.block.WallBannerBlock.FACING, direction(facing & 3));
             // (Its pattern, the raid captain's, is set once it stands: ChunkBuilder.ominous.)
-            case OMINOUS_BANNER -> Blocks.WALL_BANNER.white().defaultBlockState()
+            case OMINOUS_BANNER -> com.settlements2.compat.Blk.WHITE_WALL_BANNER.defaultBlockState()
                .setValue(net.minecraft.world.level.block.WallBannerBlock.FACING, direction(facing & 3));
             // (A vault's button on its wall, the iron door's: E2.)
             case BUTTON -> Blocks.POLISHED_BLACKSTONE_BUTTON.defaultBlockState()
@@ -599,7 +599,7 @@ public final class Palette {
    /** A standing banner: colour (a dye's id) x 16 + rotation. */
    private static BlockState banner(int code) {
       net.minecraft.world.item.DyeColor colour = net.minecraft.world.item.DyeColor.byId(Math.floorMod(code >> 4, 16));
-      return Blocks.BANNER.pick(colour).defaultBlockState()
+      return com.settlements2.compat.Blk.banner(colour).defaultBlockState()
          .setValue(net.minecraft.world.level.block.BannerBlock.ROTATION, Math.floorMod(code, 16));
    }
 
@@ -751,10 +751,10 @@ public final class Palette {
             stairs = Blocks.BAMBOO_MOSAIC_STAIRS;
          }
          case ROOF_COPPER -> {
-            slab = this.climate == Style.Climate.TEMPERATE ? Blocks.CUT_COPPER_SLAB.waxed().oxidized()
-               : this.climate == Style.Climate.COLD ? Blocks.CUT_COPPER_SLAB.waxed().weathered() : Blocks.CUT_COPPER_SLAB.waxed().unaffected();
-            stairs = this.climate == Style.Climate.TEMPERATE ? Blocks.CUT_COPPER_STAIRS.waxed().oxidized()
-               : this.climate == Style.Climate.COLD ? Blocks.CUT_COPPER_STAIRS.waxed().weathered() : Blocks.CUT_COPPER_STAIRS.waxed().unaffected();
+            slab = this.climate == Style.Climate.TEMPERATE ? com.settlements2.compat.Blk.WAXED_OXIDIZED_CUT_COPPER_SLAB
+               : this.climate == Style.Climate.COLD ? com.settlements2.compat.Blk.WAXED_WEATHERED_CUT_COPPER_SLAB : com.settlements2.compat.Blk.WAXED_CUT_COPPER_SLAB;
+            stairs = this.climate == Style.Climate.TEMPERATE ? com.settlements2.compat.Blk.WAXED_OXIDIZED_CUT_COPPER_STAIRS
+               : this.climate == Style.Climate.COLD ? com.settlements2.compat.Blk.WAXED_WEATHERED_CUT_COPPER_STAIRS : com.settlements2.compat.Blk.WAXED_CUT_COPPER_STAIRS;
          }
          case ROOF_BLACKSTONE -> {
             slab = Blocks.POLISHED_BLACKSTONE_BRICK_SLAB;

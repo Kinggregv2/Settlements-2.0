@@ -67,7 +67,7 @@ final class Treasure {
       chest.setItem(10, new ItemStack(Items.GOLD_NUGGET, 12 + roll % 24));
       chest.setItem(14, new ItemStack(Items.EMERALD, 3 + roll % 6));
       if (roll % 4 == 1) {
-         chest.setItem(12, new ItemStack(roll % 3 == 0 ? Items.GOLD_BLOCK : roll % 3 == 1 ? Items.IRON_BLOCK : Items.COPPER_BLOCK.weathering().unaffected()));
+         chest.setItem(12, new ItemStack(roll % 3 == 0 ? Items.GOLD_BLOCK : roll % 3 == 1 ? Items.IRON_BLOCK : com.settlements2.compat.Blk.COPPER_BLOCK_ITEM));
       }
 
       int place = place(level, pos, plan);
@@ -111,7 +111,7 @@ final class Treasure {
             chest.setItem(7, new ItemStack(Items.LEATHER, 4 + more % 8));
             chest.setItem(16, new ItemStack(Items.RABBIT_HIDE, 3 + more % 6));
             if (more % 3 == 0) {
-               chest.setItem(19, new ItemStack(Items.BANNER.white())); // a polar bear's trophy
+               chest.setItem(19, new ItemStack(com.settlements2.compat.Blk.WHITE_BANNER_ITEM)); // a polar bear's trophy
             }
          }
          case FOREST -> {

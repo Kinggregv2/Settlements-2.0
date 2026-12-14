@@ -27,7 +27,11 @@ public final class Roads implements ModInitializer {
       com.settlements2.Settlements2.LEVEL_LOAD_LAST.add(Roads::onLevelLoadLast);
       net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents.SERVER_STOPPED.register(server -> onServerStopped());
       // (1h.16: the structures foreseen checked as their chunks are made.)
+      //? if >=26.1 {
       net.fabricmc.fabric.api.event.lifecycle.v1.ServerChunkEvents.CHUNK_LOAD.register(StructureKeep::onChunkLoad);
+      //?} else {
+      /*net.fabricmc.fabric.api.event.lifecycle.v1.ServerChunkEvents.CHUNK_GENERATE.register((level, chunk) -> StructureKeep.onChunkLoad(level, chunk, true));
+      *///?}
       // (1h.18: /s2 roads, finding hubs, signposts, milestones, bridges, inns and camps.)
       net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback.EVENT.register((dispatcher, context, selection) -> RoadCommands.register(dispatcher));
       // (Step 5: the roads built into each chunk as it is decorated, after its settlements.)

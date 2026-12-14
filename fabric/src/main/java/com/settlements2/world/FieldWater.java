@@ -29,7 +29,7 @@ public final class FieldWater {
       // A few of the chunks that came too early, again.
       for (int k = PENDING.size(); k > 0; k--) {
          ChunkPos again = PENDING.poll();
-         if (again != null && level.hasChunk(again.x(), again.z())) {
+         if (again != null && level.hasChunk(com.settlements2.compat.Mc.cx(again), com.settlements2.compat.Mc.cz(again))) {
             water(level, again);
          }
       }
@@ -39,11 +39,11 @@ public final class FieldWater {
 
    private static void water(ServerLevel level, ChunkPos pos) {
       Atlas atlas = PlanService.atlas();
-      if (atlas == null || TICKETS.contains(pos.pack())) {
+      if (atlas == null || TICKETS.contains(com.settlements2.compat.Mc.pack(pos))) {
          return;
       }
 
-      for (Atlas.Site site : atlas.forChunk(pos.x(), pos.z())) {
+      for (Atlas.Site site : atlas.forChunk(com.settlements2.compat.Mc.cx(pos), com.settlements2.compat.Mc.cz(pos))) {
          BuildPlan plan = PlanService.planned(site);
          if (plan == null) {
             if (!PlanService.failed(site)) {
@@ -54,7 +54,7 @@ public final class FieldWater {
          }
 
          if (plan.style.climate() != Style.Climate.HOT && fields(plan, pos)) {
-            TICKETS.add(pos.pack());
+            TICKETS.add(com.settlements2.compat.Mc.pack(pos));
             return;
          }
       }
@@ -76,12 +76,12 @@ public final class FieldWater {
    }
 
    public static void unload(ChunkPos pos) {
-      TICKETS.remove(pos.pack());
+      TICKETS.remove(com.settlements2.compat.Mc.pack(pos));
    }
 
    /** Whether farmland at a block of the overworld counts as watered. */
    public static boolean watered(net.minecraft.core.BlockPos pos) {
-      return !TICKETS.isEmpty() && TICKETS.contains(ChunkPos.pack(pos.getX() >> 4, pos.getZ() >> 4));
+      return !TICKETS.isEmpty() && TICKETS.contains(com.settlements2.compat.Mc.pack(pos.getX() >> 4, pos.getZ() >> 4));
    }
 
    public static void clear() {

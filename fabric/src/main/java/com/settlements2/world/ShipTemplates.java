@@ -130,7 +130,7 @@ final class ShipTemplates {
                   int roll = Math.floorMod(w.getX() * 31 + w.getZ() * 17 + w.getY(), 24);
                   chest.setItem(3, new ItemStack(Items.WHEAT, 8 + roll % 9));
                   chest.setItem(5, new ItemStack(Items.COD, 4 + roll % 5));
-                  chest.setItem(11, new ItemStack(roll % 2 == 0 ? Items.WOOL.white() : Items.LEATHER, 6 + roll % 7));
+                  chest.setItem(11, new ItemStack(roll % 2 == 0 ? com.settlements2.compat.Blk.WHITE_WOOL_ITEM : Items.LEATHER, 6 + roll % 7));
                   chest.setItem(13, new ItemStack(Items.BREAD, 3 + roll % 4));
                   chest.setItem(15, new ItemStack(roll % 3 == 0 ? Items.IRON_INGOT : Items.STRING, 2 + roll % 4));
                   if (roll % 4 == 0) {
@@ -147,7 +147,7 @@ final class ShipTemplates {
     * house (`cloth`) its cyan cloth, the flag, in the colour too (the user, 2026-11-13: "dock flags should match the
     * settlement flags").
     */
-   static final class Town implements StructureProcessor {
+   static final class Town extends com.settlements2.compat.Processor {
       private final DyeColor colour;
       private final boolean cloth;
 
@@ -168,11 +168,11 @@ final class ShipTemplates {
          }
 
          BlockState s = placed.state();
-         if (s.is(Blocks.WOOL.black())) {
-            return new StructureTemplate.StructureBlockInfo(placed.pos(), Blocks.WOOL.white().defaultBlockState(), placed.nbt());
+         if (s.is(com.settlements2.compat.Blk.BLACK_WOOL)) {
+            return new StructureTemplate.StructureBlockInfo(placed.pos(), com.settlements2.compat.Blk.WHITE_WOOL.defaultBlockState(), placed.nbt());
          }
 
-         if (this.cloth && s.is(Blocks.WOOL.cyan())) {
+         if (this.cloth && s.is(com.settlements2.compat.Blk.CYAN_WOOL)) {
             return new StructureTemplate.StructureBlockInfo(placed.pos(), block(this.colour.getName() + "_wool"), placed.nbt());
          }
 
@@ -186,7 +186,7 @@ final class ShipTemplates {
          }
 
          if (s.getBlock() instanceof BannerBlock) {
-            BlockState b = Blocks.BANNER.pick(this.colour).defaultBlockState().setValue(BannerBlock.ROTATION, s.getValue(BannerBlock.ROTATION));
+            BlockState b = com.settlements2.compat.Blk.banner(this.colour).defaultBlockState().setValue(BannerBlock.ROTATION, s.getValue(BannerBlock.ROTATION));
             return new StructureTemplate.StructureBlockInfo(placed.pos(), b, plain(placed.nbt()));
          }
 
@@ -209,10 +209,5 @@ final class ShipTemplates {
          return c;
       }
 
-      @Override
-      public com.mojang.serialization.MapCodec<? extends StructureProcessor> codec() {
-         // (Never written out: set by the mod at placing only.)
-         return net.minecraft.world.level.levelgen.structure.templatesystem.NopProcessor.MAP_CODEC;
-      }
    }
 }

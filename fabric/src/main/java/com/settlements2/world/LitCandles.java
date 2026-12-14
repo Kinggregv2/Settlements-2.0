@@ -16,7 +16,7 @@ import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemp
  * Every candle and candle cake in a placed template lit (the user, 2026-10-29, 0y.16: "all the generated candles should
  * be lit"), except one standing in water, which cannot burn.
  */
-final class LitCandles implements StructureProcessor {
+final class LitCandles extends com.settlements2.compat.Processor {
    static final LitCandles INSTANCE = new LitCandles();
 
    private LitCandles() {
@@ -46,9 +46,4 @@ final class LitCandles implements StructureProcessor {
       return s == placed.state() ? placed : new StructureTemplate.StructureBlockInfo(placed.pos(), s, placed.nbt());
    }
 
-   @Override
-   public com.mojang.serialization.MapCodec<? extends StructureProcessor> codec() {
-      // (Never written out: set by the mod at placing only.)
-      return net.minecraft.world.level.levelgen.structure.templatesystem.NopProcessor.MAP_CODEC;
-   }
 }

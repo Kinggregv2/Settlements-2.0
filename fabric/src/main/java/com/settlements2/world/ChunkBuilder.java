@@ -154,7 +154,7 @@ public final class ChunkBuilder {
          // wall top is not autoconnecting till i place or break one of them"): no updates are sent while generating.
          if (state.getBlock() instanceof net.minecraft.world.level.block.CrossCollisionBlock
             || state.getBlock() instanceof net.minecraft.world.level.block.WallBlock) {
-            level.getChunk(pos).markPosForPostProcessing(pos);
+            com.settlements2.compat.Mc.postProcess(level.getChunk(pos), pos);
          }
       }
 
@@ -324,7 +324,7 @@ public final class ChunkBuilder {
 
       boolean rich = raw.endsWith(com.settlements2.core.world.Prebuilt.RICH);
       String id = rich ? raw.substring(0, raw.length() - com.settlements2.core.world.Prebuilt.RICH.length()) : raw;
-      var found = level.getLevel().getStructureTemplateManager().get(net.minecraft.resources.Identifier.parse(id));
+      var found = com.settlements2.compat.Mc.templates(level.getLevel().getServer()).get(net.minecraft.resources.Identifier.parse(id));
       if (found.isEmpty()) {
          com.settlements2.Settlements2.LOGGER.warn("Settlements 2: no template {} for {} at {}, {}", id, t.id(), t.x(), t.z());
          return;
@@ -435,7 +435,7 @@ public final class ChunkBuilder {
                BlockState state = level.getBlockState(p.set(x, y, z));
                if (state.getBlock() instanceof net.minecraft.world.level.block.CrossCollisionBlock
                   || state.getBlock() instanceof net.minecraft.world.level.block.WallBlock) {
-                  level.getChunk(p).markPosForPostProcessing(p);
+                  com.settlements2.compat.Mc.postProcess(level.getChunk(p), p);
                }
             }
          }
@@ -445,8 +445,8 @@ public final class ChunkBuilder {
    /** A pillagers' palisade's banner (1.0's Life.ominousBanner): the raid captain's pattern on the white banner. */
    public static void ominous(WorldGenLevel level, BlockPos pos) {
       if (level.getBlockEntity(pos) instanceof net.minecraft.world.level.block.entity.BannerBlockEntity banner) {
-         net.minecraft.world.item.ItemStack stack = net.minecraft.world.entity.raid.Raid.getOminousBannerTemplate(
-            level.registryAccess().lookupOrThrow(net.minecraft.core.registries.Registries.BANNER_PATTERN)).create();
+         net.minecraft.world.item.ItemStack stack = com.settlements2.compat.Mc.ominousBanner(
+            level.registryAccess().lookupOrThrow(net.minecraft.core.registries.Registries.BANNER_PATTERN));
          banner.applyComponentsFromItemStack(stack);
       }
    }
@@ -699,7 +699,7 @@ public final class ChunkBuilder {
 
    private static boolean readable(LevelAccessor level, int chunkX, int chunkZ) {
       if (level instanceof WorldGenRegion region) {
-         return Math.abs(chunkX - region.getCenter().x()) <= 1 && Math.abs(chunkZ - region.getCenter().z()) <= 1;
+         return Math.abs(chunkX - com.settlements2.compat.Mc.cx(region.getCenter())) <= 1 && Math.abs(chunkZ - com.settlements2.compat.Mc.cz(region.getCenter())) <= 1;
       }
 
       return level.hasChunk(chunkX, chunkZ);
@@ -834,7 +834,7 @@ public final class ChunkBuilder {
       }
 
       return naturalGround(state) || state.is(BlockTags.LOGS) || state.is(BlockTags.LEAVES) || state.canBeReplaced() || state.is(BlockTags.FLOWERS)
-         || state.is(BlockTags.SAPLINGS) || state.is(Blocks.SNOW) || state.is(Blocks.SWEET_BERRY_BUSH) || state.is(Blocks.CACTUS) || state.is(Blocks.SUGAR_CANE)
+         || state.is(com.settlements2.compat.Mc.SAPLINGS) || state.is(Blocks.SNOW) || state.is(Blocks.SWEET_BERRY_BUSH) || state.is(Blocks.CACTUS) || state.is(Blocks.SUGAR_CANE)
          || state.is(Blocks.BAMBOO) || state.is(Blocks.VINE) || state.is(Blocks.PUMPKIN) || state.is(Blocks.MELON);
    }
 

@@ -3,6 +3,8 @@
  */
 package com.settlements2.guards;
 
+import com.settlements2.compat.Mc;
+
 import com.mojang.logging.LogUtils;
 import net.fabricmc.api.ModInitializer;
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
@@ -62,7 +64,7 @@ public final class Guards implements ModInitializer {
       });
       ServerMessageEvents.ALLOW_GAME_MESSAGE.register((server, message, overlay) -> !GuardsConfig.HIDE_MESSAGES.get() || !aboutGuard(message));
       CommandRegistrationCallback.EVENT.register((dispatcher, context, selection) -> dispatcher.register(Commands.literal("s2")
-         .requires(Commands.hasPermission(Commands.LEVEL_GAMEMASTERS))
+         .requires(Commands.hasPermission(Mc.gamemasters()))
          .then(Commands.literal("guards").executes(c -> {
             c.getSource().sendSuccess(() -> Component.literal("Settlements 2: " + GuardManager.status()), false);
             return GuardManager.count();

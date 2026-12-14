@@ -19,14 +19,10 @@ import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemp
  * set from its anchor's middle, it hangs where it was made. Placement only: never saved in a datapack (its type is NOP).
  * Since 26.1 the game moves a hanging entity's block_pos with the template itself, so this does nothing any more.
  */
-final class FrameAnchors implements StructureProcessor {
+final class FrameAnchors extends com.settlements2.compat.Processor {
    static final FrameAnchors INSTANCE = new FrameAnchors();
 
    private FrameAnchors() {
    }
 
-   @Override
-   public com.mojang.serialization.MapCodec<? extends StructureProcessor> codec() {
-      return net.minecraft.world.level.levelgen.structure.templatesystem.NopProcessor.MAP_CODEC;
-   }
 }

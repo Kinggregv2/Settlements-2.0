@@ -15,6 +15,7 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 /** Notes which feature of the world's decoration is being placed (see {@link Decoration}). From 1.0. */
+//? if >=26.3 {
 @Mixin(net.minecraft.world.level.levelgen.placement.FeaturePlacer.class)
 public abstract class PlacedFeatureMixin {
    @Inject(method = "placeWithBiomeCheck", at = @At("HEAD"))
@@ -27,3 +28,17 @@ public abstract class PlacedFeatureMixin {
       Decoration.leaveFeature();
    }
 }
+//?} else {
+/*@Mixin(PlacedFeature.class)
+public abstract class PlacedFeatureMixin {
+   @Inject(method = "placeWithBiomeCheck", at = @At("HEAD"))
+   private void settlements2$enter(WorldGenLevel level, ChunkGenerator generator, RandomSource random, BlockPos pos, CallbackInfoReturnable<Boolean> cir) {
+      Decoration.enterFeature((PlacedFeature)(Object)this);
+   }
+
+   @Inject(method = "placeWithBiomeCheck", at = @At("RETURN"))
+   private void settlements2$leave(WorldGenLevel level, ChunkGenerator generator, RandomSource random, BlockPos pos, CallbackInfoReturnable<Boolean> cir) {
+      Decoration.leaveFeature();
+   }
+}
+*///?}

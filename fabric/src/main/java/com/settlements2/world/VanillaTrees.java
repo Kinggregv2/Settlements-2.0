@@ -5,7 +5,6 @@ package com.settlements2.world;
 
 import com.settlements2.core.world.ChunkWork;
 import com.settlements2.core.world.Style;
-import java.lang.reflect.Method;
 import java.util.ArrayList;
 import java.util.IdentityHashMap;
 import java.util.LinkedHashMap;
@@ -25,8 +24,6 @@ import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.levelgen.GenerationStep;
-import net.minecraft.world.level.levelgen.feature.Feature;
-import net.minecraft.world.level.levelgen.feature.TreeFeature;
 import net.minecraft.world.level.levelgen.feature.foliageplacers.FoliagePlacer;
 import net.minecraft.world.level.levelgen.placement.PlacedFeature;
 
@@ -54,9 +51,7 @@ public final class VanillaTrees {
    public static final java.util.concurrent.atomic.AtomicInteger SET = new java.util.concurrent.atomic.AtomicInteger();
    public static final java.util.concurrent.atomic.AtomicInteger UNSET = new java.util.concurrent.atomic.AtomicInteger();
 
-   private static volatile Method doPlace;
-   private static volatile boolean tried;
-   private static final Map<Biome, List<Feature>> BY_BIOME = new IdentityHashMap<>();
+   private static final Map<Biome, List<Object>> BY_BIOME = new IdentityHashMap<>();
 
    private VanillaTrees() {
    }
@@ -70,26 +65,20 @@ public final class VanillaTrees {
          return placeGarden(level, t, cx, cz);
       }
 
-      Method grow = method();
-      if (grow == null) {
-         UNSET.incrementAndGet();
-         return false;
-      }
-
       BlockPos origin = new BlockPos(t.x(), t.y(), t.z());
-      List<Feature> tries = new ArrayList<>(biomeTrees(level, level.getBiome(origin)));
+      List<Object> tries = new ArrayList<>(biomeTrees(level, level.getBiome(origin)));
       int first = tries.isEmpty() ? 0 : Math.floorMod(t.seed(), tries.size());
-      List<Feature> order = new ArrayList<>();
+      List<Object> order = new ArrayList<>();
       for (int k = 0; k < tries.size(); k++) {
          order.add(tries.get((first + k) % tries.size()));
       }
 
-      Feature fallback = climateTree(level, climate);
+      Object fallback = climateTree(level, climate);
       if (fallback != null) {
          order.add(fallback);
       }
 
-      if (t.big() ? biggest(level, grow, order, origin, t.seed(), cx, cz) : grows(level, grow, order, origin, t.seed(), cx, cz)) {
+      if (t.big() ? biggest(level, order, origin, t.seed(), cx, cz) : grows(level, order, origin, t.seed(), cx, cz)) {
          SET.incrementAndGet();
          return true;
       }
@@ -102,10 +91,9 @@ public final class VanillaTrees {
     * A tree of one kind (`key`, a vanilla tree feature: a tree farm's own wood, a cherry, an azalea) with its trunk's foot
     * at `origin` in chunk cx, cz, as `place`; whether one fitting its chunk was set.
     */
-   static boolean placeKind(WorldGenLevel level, BlockPos origin, ResourceKey<Feature> key, long seed, int cx, int cz) {
-      Method grow = method();
-      Feature feature = level.registryAccess().lookupOrThrow(Registries.FEATURE).getOptional(key).orElse(null);
-      return grow != null && feature != null && grows(level, grow, List.of(feature), origin, seed, cx, cz);
+   static boolean placeKind(WorldGenLevel level, BlockPos origin, ResourceKey<?> key, long seed, int cx, int cz) {
+      Object feature = com.settlements2.compat.Feat.configured(level, key);
+      return feature != null && grows(level, List.of(feature), origin, seed, cx, cz);
    }
 
    /**
@@ -115,8 +103,7 @@ public final class VanillaTrees {
     */
    private static boolean placeGarden(WorldGenLevel level, ChunkWork.Tree t, int cx, int cz) {
       BlockPos origin = new BlockPos(t.x(), t.y(), t.z());
-      ResourceKey<Feature> key = ResourceKey.create(Registries.FEATURE,
-         net.minecraft.resources.Identifier.withDefaultNamespace(t.kind()));
+      ResourceKey<?> key = com.settlements2.compat.Feat.key(net.minecraft.resources.Identifier.withDefaultNamespace(t.kind()));
       if (placeKind(level, origin, key, t.seed(), cx, cz)) {
          SET.incrementAndGet();
          return true;
@@ -140,14 +127,14 @@ public final class VanillaTrees {
    }
 
    /** The first of `order`'s trees, a few growths each, standing wholly in chunk cx, cz, set; whether one was. */
-   private static boolean grows(WorldGenLevel level, Method grow, List<Feature> order, BlockPos origin, long seed, int cx, int cz) {
-      for (Feature feature : order) {
-         if (!(feature instanceof TreeFeature tree)) {
+   private static boolean grows(WorldGenLevel level, List<Object> order, BlockPos origin, long seed, int cx, int cz) {
+      for (Object tree : order) {
+         if (!com.settlements2.compat.Feat.isTree(tree)) {
             continue;
          }
 
          for (int g = 0; g < GROWTHS; g++) {
-            Map<BlockPos, BlockState> grown = grow(grow, tree, level, origin, seed * 31L + g * 7919L);
+            Map<BlockPos, BlockState> grown = grow(tree, level, origin, seed * 31L + g * 7919L);
             if (grown != null && fits(grown, cx, cz)) {
                set(level, grown);
                return true;
@@ -163,16 +150,16 @@ public final class VanillaTrees {
     * cx, cz, set; whether one was. A village green's old tree (the 35th list's 1g.17: the first growth that fitted was a
     * sapling's).
     */
-   private static boolean biggest(WorldGenLevel level, Method grow, List<Feature> order, BlockPos origin, long seed, int cx, int cz) {
+   private static boolean biggest(WorldGenLevel level, List<Object> order, BlockPos origin, long seed, int cx, int cz) {
       Map<BlockPos, BlockState> best = null;
       long bestSize = -1;
-      for (Feature feature : order) {
-         if (!(feature instanceof TreeFeature tree)) {
+      for (Object tree : order) {
+         if (!com.settlements2.compat.Feat.isTree(tree)) {
             continue;
          }
 
          for (int g = 0; g < BIG_GROWTHS; g++) {
-            Map<BlockPos, BlockState> grown = grow(grow, tree, level, origin, seed * 31L + g * 7919L);
+            Map<BlockPos, BlockState> grown = grow(tree, level, origin, seed * 31L + g * 7919L);
             if (grown == null || !fits(grown, cx, cz)) {
                continue;
             }
@@ -198,7 +185,7 @@ public final class VanillaTrees {
    private static final int BIG_GROWTHS = 8;
 
    /** A tree grown into a buffer (null: it does not grow there). */
-   private static Map<BlockPos, BlockState> grow(Method grow, TreeFeature tree, WorldGenLevel level, BlockPos origin, long seed) {
+   private static Map<BlockPos, BlockState> grow(Object tree, WorldGenLevel level, BlockPos origin, long seed) {
       Map<BlockPos, BlockState> got = new LinkedHashMap<>();
       BiConsumer<BlockPos, BlockState> put = (p, s) -> got.put(p.immutable(), s);
       FoliagePlacer.FoliageSetter leaves = new FoliagePlacer.FoliageSetter() {
@@ -214,9 +201,9 @@ public final class VanillaTrees {
       };
 
       try {
-         boolean ok = (Boolean)grow.invoke(tree, level, RandomSource.create(seed), origin, put, put, leaves);
+         boolean ok = com.settlements2.compat.Feat.grow(tree, level, RandomSource.create(seed), origin, put, leaves);
          return ok && !got.isEmpty() ? got : null;
-      } catch (ReflectiveOperationException | RuntimeException e) {
+      } catch (RuntimeException e) {
          return null;
       }
    }
@@ -275,9 +262,9 @@ public final class VanillaTrees {
    }
 
    /** The trees a biome grows: every tree among its plants' features, nested selectors included, in their order. */
-   private static List<Feature> biomeTrees(WorldGenLevel level, Holder<Biome> biome) {
+   private static List<Object> biomeTrees(WorldGenLevel level, Holder<Biome> biome) {
       synchronized (BY_BIOME) {
-         List<Feature> got = BY_BIOME.get(biome.value());
+         List<Object> got = BY_BIOME.get(biome.value());
          if (got != null) {
             return got;
          }
@@ -287,8 +274,8 @@ public final class VanillaTrees {
          int step = GenerationStep.Decoration.VEGETAL_DECORATION.ordinal();
          if (step < steps.size()) {
             for (Holder<PlacedFeature> placed : steps.get(step)) {
-               for (Feature f : (Iterable<Feature>)placed.value().getFeatures().map(Holder::value)::iterator) {
-                  if (f instanceof TreeFeature && !got.contains(f)) {
+               for (Object f : (Iterable<Object>)com.settlements2.compat.Feat.features(placed.value())::iterator) {
+                  if (com.settlements2.compat.Feat.isTree(f) && !got.contains(f)) {
                      got.add(f);
                   }
                }
@@ -301,27 +288,8 @@ public final class VanillaTrees {
    }
 
    /** The climate's tree where the biome grows none (the user's pick): oak, spruce in cold lands, acacia in hot. */
-   private static Feature climateTree(WorldGenLevel level, Style.Climate climate) {
-      ResourceKey<Feature> key = climate == Style.Climate.COLD ? TreeFeatures.SPRUCE : climate == Style.Climate.HOT ? TreeFeatures.ACACIA : TreeFeatures.OAK;
-      return level.registryAccess().lookupOrThrow(Registries.FEATURE).getOptional(key).orElse(null);
-   }
-
-   /** TreeFeature's own growing (private in vanilla; the game runs on its official names since 26.1). */
-   private static Method method() {
-      Method m = doPlace;
-      if (m == null && !tried) {
-         tried = true;
-         try {
-            m = TreeFeature.class.getDeclaredMethod("doPlace", WorldGenLevel.class, RandomSource.class, BlockPos.class, BiConsumer.class, BiConsumer.class,
-               FoliagePlacer.FoliageSetter.class);
-            m.setAccessible(true);
-            doPlace = m;
-         } catch (ReflectiveOperationException | RuntimeException e) {
-            com.settlements2.Settlements2.LOGGER.warn("Settlements 2: vanilla trees cannot be grown here ({}); the settlements' trees are left out", e.toString());
-            m = null;
-         }
-      }
-
-      return m;
+   private static Object climateTree(WorldGenLevel level, Style.Climate climate) {
+      ResourceKey<?> key = climate == Style.Climate.COLD ? (ResourceKey<?>)TreeFeatures.SPRUCE : climate == Style.Climate.HOT ? TreeFeatures.ACACIA : TreeFeatures.OAK;
+      return com.settlements2.compat.Feat.configured(level, key);
    }
 }

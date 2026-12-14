@@ -3,6 +3,8 @@
  */
 package com.settlements2.world;
 
+import com.settlements2.compat.Mc;
+
 import com.settlements2.Settlements2;
 import com.settlements2.core.world.BuildPlan;
 import com.settlements2.core.world.CastleBlocks;
@@ -158,8 +160,7 @@ public final class CastlePieces {
 
             sub.put("blocks", blocks[k]);
             sub.put("entities", entities[k]);
-            cells[k] = new StructureTemplate();
-            cells[k].load(level.holderLookup(net.minecraft.core.registries.Registries.BLOCK), sub);
+            cells[k] = Mc.loadTemplate(level.holderLookup(net.minecraft.core.registries.Registries.BLOCK), sub);
          }
 
          c = new Cut(size, nx, nz, cells);
@@ -224,7 +225,7 @@ public final class CastlePieces {
     * A castle piece's mask: only the chunk's columns the castle owns, from the height the town keeps under it up; the
     * lord's cloth recoloured; the marker loot taken off its containers, to be filled (`fill`).
     */
-   private static final class Mask implements StructureProcessor {
+   private static final class Mask extends com.settlements2.compat.Processor {
       private final int x0;
       private final int z0;
       private final boolean[] owned;
@@ -307,10 +308,6 @@ public final class CastlePieces {
          }
       }
 
-      @Override
-      public com.mojang.serialization.MapCodec<? extends StructureProcessor> codec() {
-         return net.minecraft.world.level.levelgen.structure.templatesystem.NopProcessor.MAP_CODEC;
-      }
    }
 
    private static <T extends Comparable<T>> BlockState copy(BlockState to, BlockState from, Property<T> p) {

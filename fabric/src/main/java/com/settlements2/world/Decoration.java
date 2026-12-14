@@ -84,8 +84,8 @@ public final class Decoration {
          return;
       }
 
-      int cx = chunk.getPos().x();
-      int cz = chunk.getPos().z();
+      int cx = com.settlements2.compat.Mc.cx(chunk.getPos());
+      int cz = com.settlements2.compat.Mc.cz(chunk.getPos());
       List<BuildPlan> plans;
       try {
          plans = PlanService.forChunk(level.getLevel(), cx, cz);
@@ -142,8 +142,8 @@ public final class Decoration {
          return false;
       }
 
-      int cx = chunk.getPos().x();
-      int cz = chunk.getPos().z();
+      int cx = com.settlements2.compat.Mc.cx(chunk.getPos());
+      int cz = com.settlements2.compat.Mc.cz(chunk.getPos());
       try {
          for (BuildPlan plan : PlanService.forChunk(level.getLevel(), cx, cz)) {
             if (plan.uses(cx * 16, cz * 16, cx * 16 + 15, cz * 16 + 15)) {
@@ -169,39 +169,14 @@ public final class Decoration {
       TREES.get().push(ACTIVE.get() != null && grows(feature));
    }
 
-   /** The kinds of feature that grow trees, whatever list they are placed from. */
-   private static volatile Set<com.mojang.serialization.MapCodec<?>> growing;
-
    /**
     * Whether a feature grows a tree or a huge mushroom (user, 2026-10-14: trees and huge mushrooms stood all over the
     * fields of a Free TerraForged world): told by its kind, since a generator like Free TerraForged decorates from its
     * own lists of features (its template trees and bushes among them), which are not the biomes' own.
     */
    private static boolean grows(PlacedFeature feature) {
-      return grows(feature.feature().value().codec());
+      return com.settlements2.compat.Feat.growing().contains(com.settlements2.compat.Feat.kind(feature));
    }
-
-   /** Whether a kind of feature grows a tree or a huge mushroom (see grows(PlacedFeature)). */
-   private static boolean grows(com.mojang.serialization.MapCodec<?> kind) {
-      Set<com.mojang.serialization.MapCodec<?>> set = growing;
-      if (set == null) {
-         set = Collections.newSetFromMap(new IdentityHashMap<>());
-         set.add(net.minecraft.world.level.levelgen.feature.TreeFeature.CODEC);
-         set.add(net.minecraft.world.level.levelgen.feature.HugeRedMushroomFeature.CODEC);
-         set.add(net.minecraft.world.level.levelgen.feature.HugeBrownMushroomFeature.CODEC);
-         set.add(net.minecraft.world.level.levelgen.feature.BambooFeature.CODEC);
-         for (String id : new String[]{"freeterraforged:template", "freeterraforged:bush"}) {
-            net.minecraft.core.registries.BuiltInRegistries.FEATURE_TYPE.getOptional(net.minecraft.resources.Identifier.parse(id)).ifPresent(set::add);
-         }
-
-         growing = set;
-      }
-
-      return set.contains(kind);
-   }
-
-   /** The kinds of feature that scatter plants (grass, ferns, flowers, bushes, patches of them). */
-   private static volatile Set<com.mojang.serialization.MapCodec<?>> planting;
 
    /**
     * Whether a feature scatters plants (the user's 0t.26, 2026-10-16: "decorative grass generating in front of
@@ -210,24 +185,7 @@ public final class Decoration {
     * on the lots after the build.
     */
    private static boolean plants(PlacedFeature feature) {
-      return plants(feature.feature().value().codec());
-   }
-
-   /** Whether a kind of feature scatters plants (see plants(PlacedFeature)). */
-   private static boolean plants(com.mojang.serialization.MapCodec<?> kind) {
-      Set<com.mojang.serialization.MapCodec<?>> set = planting;
-      if (set == null) {
-         set = Collections.newSetFromMap(new IdentityHashMap<>());
-         set.add(net.minecraft.world.level.levelgen.feature.ProjectedRandomPatchySquare.CODEC);
-         set.add(net.minecraft.world.level.levelgen.feature.RandomNeighborSpreadFeature.CODEC);
-         set.add(net.minecraft.world.level.levelgen.feature.WaterloggedVegetationPatchFeature.CODEC);
-         set.add(net.minecraft.world.level.levelgen.feature.SimpleBlockFeature.CODEC);
-         set.add(net.minecraft.world.level.levelgen.feature.VegetationPatchFeature.CODEC);
-         set.add(net.minecraft.world.level.levelgen.feature.BlockColumnFeature.CODEC);
-         planting = set;
-      }
-
-      return set.contains(kind);
+      return com.settlements2.compat.Feat.planting().contains(com.settlements2.compat.Feat.kind(feature));
    }
 
    public static void leaveFeature() {
@@ -250,14 +208,14 @@ public final class Decoration {
     * mushrooms inside itself, was neither a left-out list's nor a tree, and the trees it placed stood in the castle's
     * baileys; told by the kind of what is placed, they are left out like any other).
     */
-   public static boolean blocked(BlockPos pos, com.mojang.serialization.MapCodec<?> kind) {
+   public static boolean blocked(BlockPos pos, Object kind) {
       List<BuildPlan> plans = ACTIVE.get();
       if (plans == null) {
          return false;
       }
 
-      boolean grown = grows(kind);
-      boolean filtered = grown || plants(kind);
+      boolean grown = com.settlements2.compat.Feat.growing().contains(kind);
+      boolean filtered = grown || com.settlements2.compat.Feat.planting().contains(kind);
       for (Boolean b : FEATURES.get()) {
          filtered |= b;
       }
@@ -286,7 +244,7 @@ public final class Decoration {
 
       // (A tree the felling cannot stump, Free TerraForged's template trees and bushes, huge mushrooms, bamboo, is left out
       // where its crown would hang over a town's streets and lots; a vanilla tree is felled there instead, see fell.)
-      if (grown && kind != net.minecraft.world.level.levelgen.feature.TreeFeature.CODEC && overBuilt(plans, x, z)) {
+      if (grown && !com.settlements2.compat.Feat.treeKind(kind) && overBuilt(plans, x, z)) {
          return true;
       }
 
@@ -337,10 +295,10 @@ public final class Decoration {
     * and moss or a mushroom on top (FT-3); by one in eight a pile of logs (FT-4); by one in four a sapling of its kind
     * replanted beside it (FT-7). Only trees whose trunk is known (vanilla's tree configurations).
     */
-   public static boolean fell(WorldGenLevel level, net.minecraft.world.level.levelgen.feature.Feature feature,
+   public static boolean fell(WorldGenLevel level, Object feature,
       net.minecraft.util.RandomSource random, BlockPos pos) {
       List<BuildPlan> plans = ACTIVE.get();
-      if (plans == null || !(feature instanceof net.minecraft.world.level.levelgen.feature.TreeFeature tree)) {
+      if (plans == null || !com.settlements2.compat.Feat.isTree(feature)) {
          return false;
       }
 
@@ -358,7 +316,7 @@ public final class Decoration {
          return crown; // (not on solid open ground: the tree grows, unless its crown would hang over the town)
       }
 
-      net.minecraft.world.level.block.state.BlockState trunk = Vanilla.or(tree.trunkProvider().value().getState(level, random, pos), Blocks.OAK_LOG.defaultBlockState());
+      net.minecraft.world.level.block.state.BlockState trunk = Vanilla.or(com.settlements2.compat.Feat.trunk(feature, level, random, pos), Blocks.OAK_LOG.defaultBlockState());
       if (!trunk.hasProperty(net.minecraft.world.level.block.RotatedPillarBlock.AXIS)) {
          return crown;
       }
@@ -411,7 +369,7 @@ public final class Decoration {
                level.setBlock(at.set(pos.getX() + sx + (alongX ? t : 0), pos.getY(), pos.getZ() + sz + (alongX ? 0 : t)), lying, 2);
             }
 
-            net.minecraft.world.level.block.state.BlockState leaves = Vanilla.or(tree.foliageProvider().value().getState(level, random, pos), Blocks.OAK_LEAVES.defaultBlockState());
+            net.minecraft.world.level.block.state.BlockState leaves = Vanilla.or(com.settlements2.compat.Feat.leaves(feature, level, random, pos), Blocks.OAK_LEAVES.defaultBlockState());
             if (leaves.hasProperty(net.minecraft.world.level.block.LeavesBlock.PERSISTENT)) {
                leaves = leaves.setValue(net.minecraft.world.level.block.LeavesBlock.PERSISTENT, true);
                at.set(pos.getX() + sx + (alongX ? length - 1 : 0), pos.getY() + 1, pos.getZ() + sz + (alongX ? 0 : length - 1));

@@ -34,7 +34,7 @@ import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemp
  * world, so a template set chunk by chunk matches across the cuts; the template's floors found once per template (its
  * NBT read from the mod's resources) and kept.
  */
-final class TownLook implements StructureProcessor {
+final class TownLook extends com.settlements2.compat.Processor {
    private static final ConcurrentHashMap<String, PrebuiltLook.Floors> FLOORS = new ConcurrentHashMap<>();
    private final String id;
    private final int walls;
@@ -153,9 +153,4 @@ final class TownLook implements StructureProcessor {
       return q.getPossibleValues().contains(v) ? s.setValue(q, v) : s;
    }
 
-   @Override
-   public com.mojang.serialization.MapCodec<? extends StructureProcessor> codec() {
-      // (Never written out: set by the mod at placing only.)
-      return net.minecraft.world.level.levelgen.structure.templatesystem.NopProcessor.MAP_CODEC;
-   }
 }

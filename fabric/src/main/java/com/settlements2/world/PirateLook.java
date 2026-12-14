@@ -21,7 +21,7 @@ import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemp
  * (spruce and dark oak with blackstone in normal lands, spruce over the deepslate in cold ones, birch and jungle over
  * the sandstone in hot ones), its pillagers' banner a plain black one.
  */
-final class PirateLook implements StructureProcessor {
+final class PirateLook extends com.settlements2.compat.Processor {
    private static final Map<String, String> NORMAL = Map.of(
       "dark_oak_log", "spruce_log",
       "deepslate_tile_stairs", "dark_oak_stairs",
@@ -87,9 +87,4 @@ final class PirateLook implements StructureProcessor {
       return c;
    }
 
-   @Override
-   public com.mojang.serialization.MapCodec<? extends StructureProcessor> codec() {
-      // (Never written out: set by the mod at placing only.)
-      return net.minecraft.world.level.levelgen.structure.templatesystem.NopProcessor.MAP_CODEC;
-   }
 }

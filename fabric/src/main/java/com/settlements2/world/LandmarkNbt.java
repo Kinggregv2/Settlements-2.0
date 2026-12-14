@@ -3,6 +3,8 @@
  */
 package com.settlements2.world;
 
+import com.settlements2.compat.Mc;
+
 import com.settlements2.Settlements2;
 import com.settlements2.core.world.ChunkWork;
 import com.settlements2.core.world.Material;
@@ -190,8 +192,7 @@ public final class LandmarkNbt {
       }
 
       net.minecraft.core.Vec3i size = new net.minecraft.core.Vec3i(max.getX() - min.getX() + 1, max.getY() - min.getY() + 1, max.getZ() - min.getZ() + 1);
-      StructureTemplate template = new StructureTemplate();
-      template.fillFromWorld(level, min, size, true, java.util.List.of(Blocks.STRUCTURE_VOID));
+      StructureTemplate template = Mc.templateFromWorld(level, min, size, true, java.util.List.of(Blocks.STRUCTURE_VOID));
       String name = kind + "_" + w + "x" + d + "_" + ("temperate".equals(climate) ? "normal" : climate);
       NbtIo.writeCompressed(template.save(new CompoundTag()), out.resolve(name + ".nbt"));
       // (Its way in faces north before it is turned: the fixture's street is on that side. The nobles' mansions' street gate

@@ -3,10 +3,10 @@
  */
 package com.settlements2;
 
+import com.settlements2.compat.Mc;
+
 import com.settlements2.core.Fast;
 import com.mojang.brigadier.context.CommandContext;
-import com.mojang.brigadier.arguments.IntegerArgumentType;
-import com.mojang.brigadier.arguments.StringArgumentType;
 import com.settlements2.core.city.archetype.Tier;
 import com.settlements2.core.world.Atlas;
 import com.settlements2.core.world.BuildPlan;
@@ -18,7 +18,6 @@ import java.util.List;
 import net.minecraft.ChatFormatting;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
-import net.minecraft.commands.SharedSuggestionProvider;
 import net.minecraft.network.chat.ClickEvent;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.ComponentUtils;
@@ -41,8 +40,13 @@ public final class S2Events {
       net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents.SERVER_STARTED.register(S2Events::onServerStarted);
       net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents.SERVER_STOPPING.register(s -> PlanService.stop());
       net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents.SERVER_STOPPED.register(s -> PlanService.stopped());
+      //? if >=26.1 {
       net.fabricmc.fabric.api.event.lifecycle.v1.ServerLevelEvents.LOAD.register((server, level) -> onLevelLoad(level));
       net.fabricmc.fabric.api.event.lifecycle.v1.ServerChunkEvents.CHUNK_LOAD.register(S2Events::onChunkLoad);
+      //?} else {
+      /*net.fabricmc.fabric.api.event.lifecycle.v1.ServerWorldEvents.LOAD.register((server, level) -> onLevelLoad(level));
+      net.fabricmc.fabric.api.event.lifecycle.v1.ServerChunkEvents.CHUNK_LOAD.register((level, chunk) -> onChunkLoad(level, chunk, false));
+      *///?}
       net.fabricmc.fabric.api.event.lifecycle.v1.ServerChunkEvents.CHUNK_UNLOAD.register(S2Events::onChunkUnload);
       net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback.EVENT.register((dispatcher, context, selection) -> onRegisterCommands(dispatcher));
    }
@@ -128,32 +132,32 @@ public final class S2Events {
       // the user's pick of 2026-11-09, "Remove layouts"), pillager (the pillagers'
       // sites by kind) and find (single structures: castles, moats, gatehouses, landmarks, docks, mills, bridges,
       // drawbridges, wells, fountains, the pillagers' buildings); and the four over all of them.
-      var s2 = Commands.literal("s2").requires(Commands.hasPermission(Commands.LEVEL_GAMEMASTERS))
+      var s2 = Commands.literal("s2").requires(Commands.hasPermission(Mc.gamemasters()))
          .then(Commands.literal("status").executes(S2Events::status))
          .then(Commands.literal("nearby").executes(S2Events::nearby))
          // What the plan put where the player stands (LIST-38 1j.34/1j.35, 2026-11-14; logged, so it can be read from the log).
          .then(Commands.literal("here").executes(S2Events::here))
          .then(Commands.literal("biggest")
             .executes(ctx -> biggest(ctx, 4096))
-            .then(Commands.argument("radius", IntegerArgumentType.integer(16, 60000))
-               .executes(ctx -> biggest(ctx, IntegerArgumentType.getInteger(ctx, "radius")))))
+            .then(Commands.argument("radius", com.settlements2.compat.Args.integer(16, 60000))
+               .executes(ctx -> biggest(ctx, com.settlements2.compat.Args.getInteger(ctx, "radius")))))
          .then(Commands.literal("list").executes(S2Events::list))
          .then(Commands.literal("villager")
             .executes(ctx -> villager(ctx, null))
-            .then(Commands.argument("what", StringArgumentType.word())
-               .suggests((ctx, builder) -> SharedSuggestionProvider.suggest(villagerWords(), builder))
-               .executes(ctx -> villager(ctx, StringArgumentType.getString(ctx, "what")))))
+            .then(Commands.argument("what", com.settlements2.compat.Args.word())
+               .suggests(Mc.suggestions(() -> villagerWords().toList()))
+               .executes(ctx -> villager(ctx, com.settlements2.compat.Args.getString(ctx, "what")))))
          // The pillagers' sites and buildings (the user, 2026-11-04: "add a command to find pillager structures specificaly").
          .then(Commands.literal("pillager")
             .executes(ctx -> pillagers(ctx, null))
-            .then(Commands.argument("what", StringArgumentType.word())
-               .suggests((ctx, builder) -> SharedSuggestionProvider.suggest(pillagerWords(), builder))
-               .executes(ctx -> pillagers(ctx, StringArgumentType.getString(ctx, "what")))))
+            .then(Commands.argument("what", com.settlements2.compat.Args.word())
+               .suggests(Mc.suggestions(() -> pillagerWords().toList()))
+               .executes(ctx -> pillagers(ctx, com.settlements2.compat.Args.getString(ctx, "what")))))
          .then(Commands.literal("find")
             .executes(ctx -> findOne(ctx, null))
-            .then(Commands.argument("what", StringArgumentType.word())
-               .suggests((ctx, builder) -> SharedSuggestionProvider.suggest(findWords(), builder))
-               .executes(ctx -> findOne(ctx, StringArgumentType.getString(ctx, "what")))));
+            .then(Commands.argument("what", com.settlements2.compat.Args.word())
+               .suggests(Mc.suggestions(() -> findWords().toList()))
+               .executes(ctx -> findOne(ctx, com.settlements2.compat.Args.getString(ctx, "what")))));
       dispatcher.register(s2);
    }
 

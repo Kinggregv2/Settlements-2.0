@@ -18,12 +18,16 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
  * Trees, plants, lakes and the like are not placed on a settlement's ground (see {@link Decoration}). Since 26.1 every
  * kind of feature is its own record with its own place method: each of the game's is hooked.
  */
+//? if >=26.3 {
 @Mixin({
    BambooFeature.class, BlockBlobFeature.class, BlockColumnFeature.class, BlockPileFeature.class, BlueIceFeature.class,
    BonusChestFeature.class, ChorusPlantFeature.class, CoralClawFeature.class, CoralTreeFeature.class,
    DeltaFeature.class, DiskFeature.class, EndGatewayFeature.class, EndIslandFeature.class, EndPlatformFeature.class,
    EndPodiumFeature.class, EndSpikeFeature.class, FallenTreeFeature.class, FillLayerFeature.class, FossilFeature.class,
-   GeodeFeature.class, HugeFungusFeature.class, IcebergFeature.class, LakeFeature.class, LargeDripstoneFeature.class,
+   GeodeFeature.class, HugeFungusFeature.class, IcebergFeature.class, LakeFeature.class,
+   //? if <26.4 {
+   LargeDripstoneFeature.class,
+   //?}
    MonsterRoomFeature.class, MultifaceGrowthFeature.class, NoOpFeature.class, OreFeature.class, OverlayFeature.class,
    ProjectedRandomPatchySquare.class, RandomBooleanSelectorFeature.class, RandomNeighborSpreadFeature.class,
    RandomSelectorFeature.class, ReplaceBlobsFeature.class, ReplaceBlockFeature.class, RootSystemFeature.class,
@@ -34,11 +38,14 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
    VegetationPatchFeature.class, VinesFeature.class, VoidStartPlatformFeature.class,
    WeightedRandomSelectorFeature.class
 })
+//?} else {
+/*@Mixin(ConfiguredFeature.class)
+*///?}
 public abstract class ConfiguredFeatureMixin {
    @Inject(method = "place", at = @At("HEAD"), cancellable = true)
    private void settlements2$leaveOut(WorldGenLevel level, ChunkGenerator generator, RandomSource random, BlockPos pos, CallbackInfoReturnable<Boolean> cir) {
-      Feature self = (Feature)(Object)this;
-      if (Decoration.blocked(pos, self.codec()) || Decoration.fell(level, self, random, pos)) {
+      Object self = this;
+      if (Decoration.blocked(pos, com.settlements2.compat.Feat.kind(self)) || Decoration.fell(level, self, random, pos)) {
          cir.setReturnValue(false);
       }
    }
