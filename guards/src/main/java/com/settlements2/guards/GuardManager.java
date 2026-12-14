@@ -314,7 +314,12 @@ final class GuardManager {
          // (A hit on the target itself, never Carpet's click, which mines the block a guard looks at when it misses.)
          if (d <= 3.0 && p.getAttackStrengthScale(0.5F) >= 0.95F && p.hasLineOfSight(t)) {
             p.attack(t);
+            //? if >=26.3 {
             p.swingAndResetAttackStrength(net.minecraft.world.InteractionHand.MAIN_HAND, net.minecraft.world.item.component.SwingAnimation.DEFAULT, true);
+            //?} else {
+            /*p.swing(net.minecraft.world.InteractionHand.MAIN_HAND, true);
+            p.resetAttackStrengthTicker();
+            *///?}
          }
 
          return;

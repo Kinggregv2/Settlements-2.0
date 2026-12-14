@@ -50,14 +50,14 @@ final class Signs {
       BlockState state = Blocks.SPRUCE_SIGN.defaultBlockState().setValue(StandingSignBlock.ROTATION, rotation);
       level.setBlock(pos, state, FLAGS);
       if (level.getBlockEntity(pos) instanceof SignBlockEntity be) {
-         SignText text = be.getText(net.minecraft.world.level.block.entity.SignTextSlot.FRONT);
+         SignText text = com.settlements2.compat.Mc.frontText(be);
          for (int i = 0; i < Math.min(4, arms.size()); i++) {
-            text = text.asMutable().setLine(i, Component.literal(line(arms.get(i)))).asImmutable();
+            text = com.settlements2.compat.Mc.line(text, i, Component.literal(line(arms.get(i))));
          }
 
          HolderLookup.Provider registries = level.registryAccess();
          CompoundTag tag = be.saveWithoutMetadata(registries);
-         tag.put("front_text", SignText.CODEC.encodeStart(NbtOps.INSTANCE, text).getOrThrow());
+         tag.put("front_text", com.settlements2.compat.Mc.signTag(text));
          tag.putBoolean("is_waxed", true);
          be.loadWithComponents(net.minecraft.world.level.storage.TagValueInput.create(net.minecraft.util.ProblemReporter.DISCARDING, registries, tag));
       }
@@ -96,17 +96,17 @@ final class Signs {
          : Blocks.SPRUCE_WALL_SIGN.defaultBlockState().setValue(net.minecraft.world.level.block.WallSignBlock.FACING, out);
       level.setBlock(pos, state, FLAGS);
       if (level.getBlockEntity(pos) instanceof SignBlockEntity be) {
-         SignText text = be.getText(net.minecraft.world.level.block.entity.SignTextSlot.FRONT);
+         SignText text = com.settlements2.compat.Mc.frontText(be);
          List<String> lines = board.lines();
          int first = lines.size() >= 3 ? 0 : 1;
          for (int i = 0; i < Math.min(4, lines.size()); i++) {
-            text = text.asMutable().setLine(first + i, Component.literal(lines.get(i))).asImmutable();
+            text = com.settlements2.compat.Mc.line(text, first + i, Component.literal(lines.get(i)));
          }
 
          HolderLookup.Provider registries = level.registryAccess();
          CompoundTag tag = be.saveWithoutMetadata(registries);
-         tag.put("front_text", SignText.CODEC.encodeStart(NbtOps.INSTANCE, text).getOrThrow());
-         tag.put("back_text", SignText.CODEC.encodeStart(NbtOps.INSTANCE, text).getOrThrow());
+         tag.put("front_text", com.settlements2.compat.Mc.signTag(text));
+         tag.put("back_text", com.settlements2.compat.Mc.signTag(text));
          tag.putBoolean("is_waxed", true);
          be.loadWithComponents(net.minecraft.world.level.storage.TagValueInput.create(net.minecraft.util.ProblemReporter.DISCARDING, registries, tag));
       }

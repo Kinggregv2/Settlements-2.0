@@ -123,7 +123,7 @@ public final class PlanService {
     */
    public static Style style(ServerLevel level, Atlas.Site site) {
       var generator = level.getChunkSource().getGenerator();
-      var sampler = level.getChunkSource().randomState().createClimateSampler(net.minecraft.world.level.levelgen.densityfunction.SamplerContext.EMPTY_UNCACHED);
+      var sampler = com.settlements2.compat.Noise.climate(level.getChunkSource().randomState());
       int y = net.minecraft.core.QuartPos.fromBlock(generator.getSeaLevel() + 8);
       int[] votes = new int[3];
       for (int k = 0; k < 9; k++) {
@@ -131,7 +131,7 @@ public final class PlanService {
          double a = k * Math.PI / 4.0;
          int x = (int)Math.floor(site.x() + Math.cos(a) * r);
          int z = (int)Math.floor(site.z() + Math.sin(a) * r);
-         float t = generator.getBiomeSource().createResolver(sampler).getNoiseBiome(net.minecraft.core.QuartPos.fromBlock(x), y, net.minecraft.core.QuartPos.fromBlock(z))
+         float t = com.settlements2.compat.Noise.biome(generator.getBiomeSource(), sampler, net.minecraft.core.QuartPos.fromBlock(x), y, net.minecraft.core.QuartPos.fromBlock(z))
             .value().getBaseTemperature();
          votes[Style.Climate.of(t).ordinal()]++;
       }
@@ -553,7 +553,7 @@ public final class PlanService {
       } else {
          try {
             spawnSearch(level);
-            net.minecraft.core.BlockPos p = level.getChunkSource().getGenerator().getOrigin(level.getChunkSource().randomState()).getMiddleBlockPosition(0);
+            net.minecraft.core.BlockPos p = com.settlements2.compat.Noise.origin(level.getChunkSource().getGenerator(), level.getChunkSource().randomState());
             c = new double[]{p.getX(), p.getZ()};
             Settlements2.LOGGER.info("Settlements 2: FreeTerraForged's spawn at {}, {} is the centre of the settlements", p.getX(), p.getZ());
          } catch (Exception | LinkageError e) {

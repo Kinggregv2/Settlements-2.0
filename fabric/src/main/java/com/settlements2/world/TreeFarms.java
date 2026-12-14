@@ -95,7 +95,7 @@ public final class TreeFarms {
       for (int k = 0; k < plots.size(); k++) {
          BlockPos p = plots.get(k).pos();
          BlockState there = level.getBlockState(p);
-         if (!chunk.isInside(p) || part[k] == KEEP || !there.is(BlockTags.SAPLINGS)) {
+         if (!chunk.isInside(p) || part[k] == KEEP || !there.is(com.settlements2.compat.Mc.SAPLINGS)) {
             if (chunk.isInside(p) && part[k] == KEEP) {
                KEPT.incrementAndGet();
             }
@@ -129,9 +129,9 @@ public final class TreeFarms {
    }
 
    /** The tree a sapling grows into. */
-   private static ResourceKey<Feature> own(BlockState sapling) {
+   private static ResourceKey<?> own(BlockState sapling) {
       Block b = sapling.getBlock();
-      return b == Blocks.OAK_SAPLING ? TreeFeatures.OAK
+      return b == Blocks.OAK_SAPLING ? (ResourceKey<?>)TreeFeatures.OAK
          : b == Blocks.SPRUCE_SAPLING ? TreeFeatures.SPRUCE
          : b == Blocks.BIRCH_SAPLING ? TreeFeatures.BIRCH
          : b == Blocks.JUNGLE_SAPLING ? TreeFeatures.JUNGLE_TREE_NO_VINE

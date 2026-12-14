@@ -142,7 +142,7 @@ public final class Things {
             // A rowing boat moored by a pier (PC-3): set over the water, it settles on it.
             // (The user's 1j.19, 2026-11-14: "the dock boats are floating ... if there is ice then the boat should spawn on
             // top of the ice": on the water's own surface here, never up on a deck, on top of the ice where it is frozen.)
-            net.minecraft.world.entity.vehicle.boat.Boat boat = net.minecraft.world.entity.EntityTypes.SPRUCE_BOAT.create(server, net.minecraft.world.entity.EntitySpawnReason.STRUCTURE);
+            net.minecraft.world.entity.vehicle.boat.Boat boat = com.settlements2.compat.Mc.create("spruce_boat", server);
             if (boat == null) {
                return;
             }
@@ -154,12 +154,12 @@ public final class Things {
          case ChunkWork.Thing.ANIMAL -> {
             // A sheep or a cow on the common (OC-3), kept (it does not despawn), a sheep's wool by its number.
             // (A castle stable's horse, step F3: its coat by its place.)
-            net.minecraft.world.entity.animal.Animal beast = t.item() == ChunkWork.Thing.COW ? net.minecraft.world.entity.EntityTypes.COW.create(server, net.minecraft.world.entity.EntitySpawnReason.STRUCTURE)
-               : t.item() == ChunkWork.Thing.CHICKEN ? net.minecraft.world.entity.EntityTypes.CHICKEN.create(server, net.minecraft.world.entity.EntitySpawnReason.STRUCTURE)
-               : ChunkWork.Thing.horse(t.item()) ? net.minecraft.world.entity.EntityTypes.HORSE.create(server, net.minecraft.world.entity.EntitySpawnReason.STRUCTURE)
-               : t.item() == ChunkWork.Thing.CAT ? net.minecraft.world.entity.EntityTypes.CAT.create(server, net.minecraft.world.entity.EntitySpawnReason.STRUCTURE)
-               : t.item() == ChunkWork.Thing.PIG ? net.minecraft.world.entity.EntityTypes.PIG.create(server, net.minecraft.world.entity.EntitySpawnReason.STRUCTURE)
-               : net.minecraft.world.entity.EntityTypes.SHEEP.create(server, net.minecraft.world.entity.EntitySpawnReason.STRUCTURE);
+            net.minecraft.world.entity.animal.Animal beast = t.item() == ChunkWork.Thing.COW ? com.settlements2.compat.Mc.create("cow", server)
+               : t.item() == ChunkWork.Thing.CHICKEN ? com.settlements2.compat.Mc.create("chicken", server)
+               : ChunkWork.Thing.horse(t.item()) ? com.settlements2.compat.Mc.create("horse", server)
+               : t.item() == ChunkWork.Thing.CAT ? com.settlements2.compat.Mc.create("cat", server)
+               : t.item() == ChunkWork.Thing.PIG ? com.settlements2.compat.Mc.create("pig", server)
+               : com.settlements2.compat.Mc.create("sheep", server);
             if (beast instanceof net.minecraft.world.entity.animal.equine.Horse horse) {
                if (t.item() == ChunkWork.Thing.HORSE) {
                   horse.setComponent(net.minecraft.core.component.DataComponents.HORSE_VARIANT, net.minecraft.world.entity.animal.equine.Variant.byId(Math.floorMod(t.x() * 7 + t.z() * 13, 7)));

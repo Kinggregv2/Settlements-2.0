@@ -3,6 +3,8 @@
  */
 package com.settlements2.world;
 
+import com.settlements2.compat.Mc;
+
 import com.settlements2.Settlements2;
 import com.settlements2.core.world.CastleBlocks;
 import com.settlements2.core.world.ChunkWork;
@@ -115,8 +117,7 @@ public final class CastleNbt {
       BlockPos min = new BlockPos(AT, YARD + ys[0], AT);
       Vec3i size = new Vec3i(l.w(), ys[1] - ys[0] + 1, l.d());
       int[] counts = build(level, l, min, size);
-      StructureTemplate template = new StructureTemplate();
-      template.fillFromWorld(level, min, size, true, java.util.List.of(Blocks.STRUCTURE_VOID));
+      StructureTemplate template = Mc.templateFromWorld(level, min, size, true, java.util.List.of(Blocks.STRUCTURE_VOID));
       tag.merge(template.save(new CompoundTag()));
       NbtIo.writeCompressed(tag, out.resolve(name + ".nbt"));
       // (Its own check: the air it owns, its signs and its things, as built and as saved.)
@@ -343,8 +344,7 @@ public final class CastleNbt {
       build(level, l, old, size);
       BlockPos made = new BlockPos(AT_NBT, YARD + ys[0], AT);
       clear(level, made, size);
-      StructureTemplate t = new StructureTemplate();
-      t.load(level.holderLookup(net.minecraft.core.registries.Registries.BLOCK), tag);
+      StructureTemplate t = Mc.loadTemplate(level.holderLookup(net.minecraft.core.registries.Registries.BLOCK), tag);
       Vec3i s = t.getSize();
       int ax = made.getX() + (turn == 1 ? s.getZ() - 1 : turn == 2 ? s.getX() - 1 : 0);
       int az = made.getZ() + (turn == 2 ? s.getZ() - 1 : turn == 3 ? s.getX() - 1 : 0);

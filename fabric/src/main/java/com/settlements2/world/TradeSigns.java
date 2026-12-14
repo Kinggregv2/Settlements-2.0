@@ -21,7 +21,7 @@ import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemp
  * know which is workshop and shop on signboards"): a sign whose first line is a trade (Houses.tradeKind) gets "Shop" or
  * "Workshop" in its first empty line, and "MAP_SHOP" reads "MAP SHOP".
  */
-final class TradeSigns implements StructureProcessor {
+final class TradeSigns extends com.settlements2.compat.Processor {
    static final TradeSigns INSTANCE = new TradeSigns();
    private static final Pattern TEXT = Pattern.compile("\"text\":\"([^\"]*)\"");
 
@@ -83,9 +83,4 @@ final class TradeSigns implements StructureProcessor {
       return new StructureTemplate.StructureBlockInfo(placed.pos(), placed.state(), nbt);
    }
 
-   @Override
-   public com.mojang.serialization.MapCodec<? extends StructureProcessor> codec() {
-      // (Never written out: set by the mod at placing only.)
-      return net.minecraft.world.level.levelgen.structure.templatesystem.NopProcessor.MAP_CODEC;
-   }
 }

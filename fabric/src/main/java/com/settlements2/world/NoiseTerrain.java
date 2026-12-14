@@ -3,6 +3,8 @@
  */
 package com.settlements2.world;
 
+import com.settlements2.compat.Mc;
+
 import com.settlements2.core.terrain.TerrainSource;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.chunk.ChunkGenerator;
@@ -34,13 +36,11 @@ public final class NoiseTerrain implements TerrainSource {
     * The router's preliminary surface (26.1 has no initial density any more): read as a density falling by 1 every
     * DENSITY_BLOCKS blocks above it, so the calibrated threshold (see {@link #calibrate}) still moves the land.
     */
-   private final net.minecraft.world.level.levelgen.densityfunction.DensitySampler initial;
+   private final com.settlements2.compat.Noise.Point initial;
    /** The router's final density: solid above 0 (before the generator's cell interpolation). */
-   private final net.minecraft.world.level.levelgen.densityfunction.DensitySampler fin;
+   private final com.settlements2.compat.Noise.Point fin;
    private final net.minecraft.world.level.biome.Climate.Sampler climate;
    private static final double DENSITY_BLOCKS = 8.0;
-   private static final net.minecraft.world.level.levelgen.densityfunction.SamplerContext POINT =
-      net.minecraft.world.level.levelgen.densityfunction.SamplerContext.EMPTY_UNCACHED;
    private final boolean exact;
    private final int sea;
    private final int minY;
@@ -71,38 +71,15 @@ public final class NoiseTerrain implements TerrainSource {
       this.level = level;
       this.generator = level.getChunkSource().getGenerator();
       this.random = level.getChunkSource().randomState();
-      net.minecraft.world.level.levelgen.NoiseRouter router = ((com.settlements2.mixin.RandomStateAccessor)(Object)this.random).settlements2$router();
-      // (Read a point at a time, without the generator's cell interpolation, which samples a whole cell for each point.)
-      this.initial = this.random.getSampler(pointwise(router.chunkSurfaceLevel()));
-      this.fin = this.random.getSampler(pointwise(router.finalDensity()));
-      this.climate = this.random.createClimateSampler(POINT);
+      this.initial = com.settlements2.compat.Noise.surface(this.random);
+      this.fin = com.settlements2.compat.Noise.finalDensity(this.random);
+      this.climate = com.settlements2.compat.Noise.climate(this.random);
       this.exact = exact;
       this.sea = this.generator.getSeaLevel();
       this.minY = level.getMinY();
       this.maxY = level.getMaxY();
       this.threshold = exact ? SOLID : this.calibrate();
       this.rivers = net.fabricmc.loader.api.FabricLoader.getInstance().isModLoaded("freeterraforged");
-   }
-
-   /** A density function without its cell interpolation (and its references inlined), for reading single points. */
-   private static net.minecraft.world.level.levelgen.densityfunction.DensityFunction pointwise(net.minecraft.world.level.levelgen.densityfunction.DensityFunction f) {
-      net.minecraft.world.level.levelgen.densityfunction.DfRewriteRule rule = new net.minecraft.world.level.levelgen.densityfunction.DfRewriteRule() {
-         @Override
-         public net.minecraft.world.level.levelgen.densityfunction.DensityFunction rewrite(net.minecraft.world.level.levelgen.densityfunction.DensityFunction function) {
-            function = net.minecraft.world.level.levelgen.densityfunction.DfRewriteRule.INLINE_REFERENCE.rewrite(function);
-            while (function instanceof net.minecraft.world.level.levelgen.densityfunction.op.InterpolatedFunction i) {
-               function = net.minecraft.world.level.levelgen.densityfunction.DfRewriteRule.INLINE_REFERENCE.rewrite(i.input());
-            }
-
-            return function.rewriteChildren(this);
-         }
-      };
-      try {
-         return rule.rewrite(f);
-      } catch (RuntimeException e) {
-         com.settlements2.Settlements2.LOGGER.warn("Settlements 2: the land is read through the generator's interpolation ({})", e.toString());
-         return f;
-      }
    }
 
    /** Whether the biome at a place (on its surface) is a river (FTF's rivers; see {@link #rivers}). */
@@ -122,7 +99,7 @@ public final class NoiseTerrain implements TerrainSource {
          for (int j = 0; j < 8; j++) {
             int x = (i - 4) * 500 + 123;
             int z = (j - 4) * 500 + 321;
-            int y = this.generator.getBaseHeight(x, z, Heightmap.Types.OCEAN_FLOOR_WG, this.level, this.random) - 1;
+            int y = Mc.baseHeight(this.generator, x, z, Heightmap.Types.OCEAN_FLOOR_WG, this.level, this.random) - 1;
             double below = this.density(x, y, z);
             double above = this.density(x, y + 1, z);
             if (!Double.isNaN(below) && !Double.isNaN(above)) {
@@ -286,11 +263,11 @@ public final class NoiseTerrain implements TerrainSource {
          }
 
          long biomeNs = 0L;
-         var source = this.generator.getBiomeSource().createResolver(this.climate);
+         var source = this.generator.getBiomeSource();
          for (int i = n; i < 2 * n; i++) {
             int[] p = places[i];
             long t0 = System.nanoTime();
-            boolean river = source.getNoiseBiome(net.minecraft.core.QuartPos.fromBlock(p[0]), net.minecraft.core.QuartPos.fromBlock(p[1]),
+            boolean river = com.settlements2.compat.Noise.biome(source, this.climate, net.minecraft.core.QuartPos.fromBlock(p[0]), net.minecraft.core.QuartPos.fromBlock(p[1]),
                net.minecraft.core.QuartPos.fromBlock(p[2])).is(net.minecraft.tags.BiomeTags.IS_RIVER);
             biomeNs += System.nanoTime() - t0;
             k += river ? 1 : 0;
@@ -305,7 +282,7 @@ public final class NoiseTerrain implements TerrainSource {
          boolean[] riverAt = new boolean[n];
          for (int i = 2 * n; i < 3 * n; i++) {
             int[] p = places[i];
-            boolean river = source.getNoiseBiome(net.minecraft.core.QuartPos.fromBlock(p[0]), net.minecraft.core.QuartPos.fromBlock(p[1]),
+            boolean river = com.settlements2.compat.Noise.biome(source, this.climate, net.minecraft.core.QuartPos.fromBlock(p[0]), net.minecraft.core.QuartPos.fromBlock(p[1]),
                net.minecraft.core.QuartPos.fromBlock(p[2])).is(net.minecraft.tags.BiomeTags.IS_RIVER);
             Object cell = Ftf.LOOKUP.invoke(lookup, p[0], p[2]);
             Object terrain = Ftf.TERRAIN.get(cell);
@@ -429,7 +406,7 @@ public final class NoiseTerrain implements TerrainSource {
       return this.biomes.get(qx, qy, qz, (x, y, z) -> {
          long t0 = System.nanoTime();
          try {
-            return this.generator.getBiomeSource().createResolver(sampler).getNoiseBiome(x, y, z);
+            return com.settlements2.compat.Noise.biome(this.generator.getBiomeSource(), sampler, x, y, z);
          } finally {
             this.biomeNanos.add(System.nanoTime() - t0);
          }
@@ -483,14 +460,15 @@ public final class NoiseTerrain implements TerrainSource {
     * one): the top block, then down through any water to the bed.
     */
    private double[] exact(int x, int z) {
-      net.minecraft.world.level.NoiseColumn column = this.generator.getBaseColumn(x, z, this.level, this.random);
+      var column = this.generator.getBaseColumn(x, z, this.level, this.random);
       int y = this.maxY;
-      while (y > this.minY && column.getBlock(y).isAir()) {
+      // (From 26.4 a base column holds null for solid ground.)
+      while (y > this.minY && column.getBlock(y) != null && column.getBlock(y).isAir()) {
          y--;
       }
 
       int surface = y;
-      while (y > this.minY && !column.getBlock(y).getFluidState().isEmpty()) {
+      while (y > this.minY && column.getBlock(y) != null && !column.getBlock(y).getFluidState().isEmpty()) {
          y--;
       }
 
@@ -580,7 +558,7 @@ public final class NoiseTerrain implements TerrainSource {
    }
 
    private boolean solidFinal(int x, int y, int z) {
-      return this.fin.sampleValue(POINT, x, y, z) > 0.0;
+      return this.fin.at(x, y, z) > 0.0;
    }
 
    /** The top solid y of the preliminary surface: bracketed from the sea level in steps of 16, then bisected. */
@@ -634,6 +612,6 @@ public final class NoiseTerrain implements TerrainSource {
    }
 
    private double density(int x, int y, int z) {
-      return (this.initial.sampleValue(POINT, x, 0, z) - y) / DENSITY_BLOCKS;
+      return (this.initial.at(x, 0, z) - y) / DENSITY_BLOCKS;
    }
 }

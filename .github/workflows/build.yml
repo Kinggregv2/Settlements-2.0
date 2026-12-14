@@ -1,0 +1,26 @@
+# Builds the mods for every Minecraft version on each push and pull request (the planner's long test suite runs
+# locally, see README).
+name: build
+on:
+  push:
+    branches-ignore: [main]
+  pull_request:
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-java@v5
+        with:
+          java-version: '25'
+          distribution: 'temurin'
+      - uses: gradle/actions/setup-gradle@v4
+      - name: build every version
+        run: chmod +x ./gradlew && ./gradlew assemble --no-parallel
+      - name: list the jars
+        run: python3 scripts/collect_release.py "$(grep '^mod_version=' gradle.properties | cut -d= -f2)" P7dR8mSH
+      - uses: actions/upload-artifact@v7
+        with:
+          name: jars
+          path: release/

@@ -1,21 +1,30 @@
+// Built once per Minecraft version (roads/versions/<minecraft>, see settings.gradle.kts).
 plugins {
-    id 'net.fabricmc.fabric-loom'
+    id 'dev.kikugie.loom-back-compat'
 }
+
+def mc = stonecutter.current.version
+def unobfuscated = stonecutter.eval(mc, '>=26.1')
+def javaVersion = unobfuscated ? 25 : 21
 
 // Settlements 2.0: Roads: its own mod and jar. It needs Settlements 2 installed: it joins Settlements 2's settlements and
 // uses Settlements 2's planner core, which is inside Settlements 2's jar (two jars must not carry the same packages).
-evaluationDependsOn(':fabric')
+evaluationDependsOn(":fabric:${mc}")
 
-version = roads_version
+version = "${roads_version}+${mc}-fabric"
 
 base {
     archivesName = roads_mod_id
 }
 
-java.toolchain.languageVersion = JavaLanguageVersion.of(25)
+java {
+    sourceCompatibility = JavaVersion.toVersion(javaVersion)
+    targetCompatibility = JavaVersion.toVersion(javaVersion)
+}
 
 tasks.withType(JavaCompile).configureEach {
-    options.release = 25
+    options.release = javaVersion
+    options.encoding = 'UTF-8'
     options.compilerArgs << '-Xmaxerrs' << '5000'
 }
 
@@ -28,23 +37,25 @@ loom {
 }
 
 dependencies {
-    minecraft "com.mojang:minecraft:${minecraft_version}"
-    implementation "net.fabricmc:fabric-loader:${loader_version}"
-    implementation "net.fabricmc.fabric-api:fabric-api:${fabric_api_version}"
+    minecraft "com.mojang:minecraft:${mc}"
+    loomx.applyMojangMappings()
+    modImplementation "net.fabricmc:fabric-loader:${stonecutter.properties['deps.fabric_loader']}"
+    modImplementation "net.fabricmc.fabric-api:fabric-api:${stonecutter.properties['deps.fabric_api']}"
     compileOnly project(':core')
     compileOnly 'org.locationtech.jts:jts-core:1.20.0'
-    compileOnly files(rootProject.project(':fabric').sourceSets.main.output.classesDirs)
+    compileOnly files(rootProject.project(":fabric:${mc}").sourceSets.main.output.classesDirs)
 }
 
 tasks.named('compileJava') {
-    dependsOn ':fabric:compileJava'
+    dependsOn ":fabric:${mc}:compileJava"
 }
 
 processResources {
-    def version = project.version
-    inputs.property 'version', version
-    filesMatching('fabric.mod.json') {
-        expand 'version': version
+    def props = [version: roads_version, mod_version: mod_version, minecraft: stonecutter.properties['mod.mc_compat'].toString(),
+                 java: javaVersion.toString()]
+    inputs.properties props
+    filesMatching(['fabric.mod.json', '*.mixins.json']) {
+        expand props
     }
 }
 

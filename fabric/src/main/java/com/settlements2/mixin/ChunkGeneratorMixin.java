@@ -28,6 +28,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
  */
 @Mixin(ChunkGenerator.class)
 public abstract class ChunkGeneratorMixin {
+   //? if >=26.3 && <26.4 {
    @Inject(method = "tryGenerateStructure", at = @At("HEAD"), cancellable = true)
    private void settlements2$noVillages(StructureSet.StructureSelectionEntry entry, StructureManager structureManager, RegistryAccess registryAccess,
       RandomState random, StructureTemplateManager templates, long seed, ChunkAccess chunk, ChunkPos chunkPos,
@@ -37,6 +38,16 @@ public abstract class ChunkGeneratorMixin {
          cir.setReturnValue(false);
       }
    }
+   //?} else if <26.3 {
+   /*@Inject(method = "tryGenerateStructure", at = @At("HEAD"), cancellable = true)
+   private void settlements2$noVillages(StructureSet.StructureSelectionEntry entry, StructureManager structureManager, RegistryAccess registryAccess,
+      RandomState random, StructureTemplateManager templates, long seed, ChunkAccess chunk, ChunkPos chunkPos, SectionPos section,
+      net.minecraft.resources.ResourceKey<net.minecraft.world.level.Level> dimension, CallbackInfoReturnable<Boolean> cir) {
+      if (VillageFilter.suppressed(entry.structure()) || VillageFilter.onSettlement(entry.structure(), (ChunkGenerator)(Object)this, chunkPos)) {
+         cir.setReturnValue(false);
+      }
+   }
+   *///?}
 
    @Inject(method = "applyBiomeDecoration", at = @At("HEAD"))
    private void settlements2$build(WorldGenLevel level, ChunkAccess chunk, StructureManager structureManager, CallbackInfo ci) {

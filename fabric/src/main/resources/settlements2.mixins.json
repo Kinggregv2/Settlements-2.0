@@ -2,7 +2,7 @@
   "required": true,
   "minVersion": "0.8",
   "package": "com.settlements2.mixin",
-  "compatibilityLevel": "JAVA_25",
+  "compatibilityLevel": "JAVA_${java}",
   "mixins": [
     "ChunkGeneratorMixin",
     "CarverMixin",
@@ -13,7 +13,9 @@
     "FarmlandMixin",
     "MenuOpenMixin",
     "SpawnRulesMixin",
-    "RandomStateAccessor"
+    "RandomStateAccessor",
+    "TreeFeatureInvoker",
+    "StructureSetMixin"
   ],
   "client": [
     "client.LevelLoadingScreenMixin"

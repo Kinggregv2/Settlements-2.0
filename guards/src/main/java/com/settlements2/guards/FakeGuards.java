@@ -55,7 +55,10 @@ final class FakeGuards {
          EntityPlayerMPFake p = make.newInstance(server, level, profile, ClientInformation.createDefault(), false);
          p.fixStartingPosition = () -> p.snapTo(x, y, z, yaw, 0.0F);
          server.getPlayerList().placeNewPlayer(new FakeClientConnection(PacketFlow.SERVERBOUND), p,
-            new CommonListenerCookie(profile, 0, p.clientInformation(), false));
+            new CommonListenerCookie(profile, 0, p.clientInformation(), false
+               //? if >=26.4
+               /*, new net.minecraft.server.network.ClientDebugInfo()*/
+            ));
          p.stopRiding();
          p.teleportTo(level, x, y, z, Set.of(), yaw, 0.0F, true);
          p.setHealth(p.getMaxHealth());

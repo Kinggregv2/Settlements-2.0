@@ -29,7 +29,7 @@ import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemp
  * list's 1j.10 and 1j.13). The roof's cells are found once per template from its NBT (read from the mod's resources) and kept;
  * the blocks keep their shape and facing.
  */
-final class RoofLookProcessor implements StructureProcessor {
+final class RoofLookProcessor extends com.settlements2.compat.Processor {
    private static final ConcurrentHashMap<String, Set<Long>> CELLS = new ConcurrentHashMap<>();
    private final String target;
    private final Set<Long> cells;
@@ -112,9 +112,4 @@ final class RoofLookProcessor implements StructureProcessor {
       return new StructureTemplate.StructureBlockInfo(placed.pos(), s, placed.nbt());
    }
 
-   @Override
-   public com.mojang.serialization.MapCodec<? extends StructureProcessor> codec() {
-      // (Never written out: set by the mod at placing only.)
-      return net.minecraft.world.level.levelgen.structure.templatesystem.NopProcessor.MAP_CODEC;
-   }
 }

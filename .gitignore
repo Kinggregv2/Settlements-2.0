@@ -33,3 +33,6 @@ docs/references/gemini/
 # The code map (graphify) and Claude Code's local folder: never committed
 graphify-out/
 .claude/
+
+# Release assets collected by scripts/collect_release.py
+release/

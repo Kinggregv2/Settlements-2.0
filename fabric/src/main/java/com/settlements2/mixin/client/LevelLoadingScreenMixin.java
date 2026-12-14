@@ -5,7 +5,11 @@ package com.settlements2.mixin.client;
 
 import com.settlements2.core.world.Loading;
 import java.util.List;
+//? if >=26.1 {
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+//?} else {
+/*import net.minecraft.client.gui.GuiGraphics;
+*///?}
 import net.minecraft.client.gui.screens.LevelLoadingScreen;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
@@ -25,8 +29,13 @@ public abstract class LevelLoadingScreenMixin extends Screen {
       super(title);
    }
 
+   //? if >=26.1 {
    @Inject(method = "extractRenderState", at = @At("TAIL"), require = 0)
    private void settlements2$stages(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick, CallbackInfo info) {
+   //?} else {
+   /*@Inject(method = "render", at = @At("TAIL"), require = 0)
+   private void settlements2$stages(GuiGraphics graphics, int mouseX, int mouseY, float partialTick, CallbackInfo info) {
+   *///?}
       if (!Loading.active()) {
          return;
       }
@@ -37,7 +46,11 @@ public abstract class LevelLoadingScreenMixin extends Screen {
       int left = centre - width / 2;
       int y = this.height - 12 - stages.size() * 24;
       for (Loading.Stage stage : stages) {
+         //? if >=26.1 {
          graphics.centeredText(this.font, stage.line(), centre, y, stage.finished() ? 0xFFA0A0A0 : 0xFFE8D9B0);
+         //?} else {
+         /*graphics.drawCenteredString(this.font, stage.line(), centre, y, stage.finished() ? 0xFFA0A0A0 : 0xFFE8D9B0);
+         *///?}
          int top = y + 11;
          graphics.fill(left - 1, top - 1, left + width + 1, top + 6, 0xFF6B5A3E);
          graphics.fill(left, top, left + width, top + 5, 0xFF231C12);

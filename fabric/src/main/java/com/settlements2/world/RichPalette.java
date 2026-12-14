@@ -26,7 +26,7 @@ import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemp
  * just over the water); its wooden roof stone tiles (deepslate tiles, bricks in the hot lands). Worked from the template's
  * own blocks (unturned), so the rim and the roof are found the same in every turn.
  */
-final class RichPalette implements StructureProcessor {
+final class RichPalette extends com.settlements2.compat.Processor {
    private static final Pattern WOOD = Pattern.compile(
       "^(stripped_)?(oak|spruce|birch|acacia|jungle|mangrove|cherry)_(planks|stairs|slab|fence|fence_gate|log|wood|trapdoor|door|button|pressure_plate)$");
    private final String climate;
@@ -167,9 +167,4 @@ final class RichPalette implements StructureProcessor {
       return q.getPossibleValues().contains(v) ? s.setValue(q, v) : s;
    }
 
-   @Override
-   public com.mojang.serialization.MapCodec<? extends StructureProcessor> codec() {
-      // (Never written out: set by the mod at placing only.)
-      return net.minecraft.world.level.levelgen.structure.templatesystem.NopProcessor.MAP_CODEC;
-   }
 }

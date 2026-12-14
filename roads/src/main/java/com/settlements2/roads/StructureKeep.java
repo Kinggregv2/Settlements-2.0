@@ -83,7 +83,7 @@ final class StructureKeep {
       ChunkGenerator generator = cache.getGenerator();
       ChunkGeneratorStructureState state = cache.getGeneratorState();
       RandomState random = cache.randomState();
-      StructureTemplateManager templates = level.getServer().getStructureTemplateManager();
+      StructureTemplateManager templates = com.settlements2.compat.Mc.templates(level.getServer());
       long seed = state.getLevelSeed();
       // (The roads' straight ways, each with how far its route may swing off it.)
       List<double[]> ways = new ArrayList<>();
@@ -169,24 +169,24 @@ final class StructureKeep {
             Holder<StructureSet> set = (Holder<StructureSet>)cand[0];
             ChunkPos c = (ChunkPos)cand[1];
             jobs.add(pool.submit(() -> {
-               if (!set.value().placement().isStructureChunk(state, c.x(), c.z())) {
-                  EMPTY_CHECKED.add(c.pack());
+               if (!set.value().placement().isStructureChunk(state, com.settlements2.compat.Mc.cx(c), com.settlements2.compat.Mc.cz(c))) {
+                  EMPTY_CHECKED.add(com.settlements2.compat.Mc.pack(c));
                   return;
                }
 
                StructureStart start = pick(level, generator, random, templates, seed, set.value(), c);
                if (start == null) {
-                  EMPTY_PASSED.add(c.pack());
+                  EMPTY_PASSED.add(com.settlements2.compat.Mc.pack(c));
                   return;
                }
 
                starts.incrementAndGet();
                if (start.getStructure().step() != GenerationStep.Decoration.SURFACE_STRUCTURES) {
-                  EMPTY_PASSED.add(c.pack());
+                  EMPTY_PASSED.add(com.settlements2.compat.Mc.pack(c));
                   return;
                }
 
-               FORESEEN.put(c.pack(), key(level, start.getStructure()));
+               FORESEEN.put(com.settlements2.compat.Mc.pack(c), key(level, start.getStructure()));
 
                boolean any = false;
                for (StructurePiece piece : start.getPieces()) {
@@ -233,7 +233,7 @@ final class StructureKeep {
 
       List<StructureSet.StructureSelectionEntry> left = new ArrayList<>(list);
       WorldgenRandom rnd = new WorldgenRandom(new LegacyRandomSource(0L));
-      rnd.setLargeFeatureSeed(seed, c.x(), c.z());
+      rnd.setLargeFeatureSeed(seed, com.settlements2.compat.Mc.cx(c), com.settlements2.compat.Mc.cz(c));
       int total = 0;
       for (StructureSet.StructureSelectionEntry e : left) {
          total += e.weight();
@@ -273,9 +273,22 @@ final class StructureKeep {
 
       Structure structure = entry.structure().value();
       StructureStart s = structure.generate(entry.structure(), level.dimension(), level.registryAccess(), generator, generator.getBiomeSource(),
-         random.createClimateSampler(net.minecraft.world.level.levelgen.densityfunction.SamplerContext.EMPTY_UNCACHED), random, templates, seed, c, 0, level,
-         structure.biomes()::contains);
-      return s.isValid() ? s : null;
+         //? if >=26.3
+         com.settlements2.compat.Noise.climate(random),
+         random, templates, seed, c,
+         //? if <26.4 {
+         0,
+         //?}
+         level, structure.biomes()::contains);
+      return valid(s) ? s : null;
+   }
+
+   private static boolean valid(StructureStart s) {
+      //? if >=26.4 {
+      /*return s != null;
+      *///?} else {
+      return s.isValid();
+      //?}
    }
 
    private static String key(ServerLevel level, Structure structure) {
@@ -294,10 +307,10 @@ final class StructureKeep {
          return;
       }
 
-      String want = FORESEEN.get(pos.pack());
+      String want = FORESEEN.get(com.settlements2.compat.Mc.pack(pos));
       boolean found = false;
       for (var e : chunk.getAllStarts().entrySet()) {
-         if (!e.getValue().isValid() || e.getKey().step() != GenerationStep.Decoration.SURFACE_STRUCTURES) {
+         if (!valid(e.getValue()) || e.getKey().step() != GenerationStep.Decoration.SURFACE_STRUCTURES) {
             continue;
          }
 
@@ -358,7 +371,7 @@ final class StructureKeep {
          } else {
             other += got.isEmpty() ? 0 : 1;
             none += got.isEmpty() ? 1 : 0;
-            wrong.add(ChunkPos.unpack(c) + " foreseen " + want + ", made " + got);
+            wrong.add(com.settlements2.compat.Mc.unpack(c) + " foreseen " + want + ", made " + got);
          }
       }
 
@@ -372,7 +385,7 @@ final class StructureKeep {
             empty++;
          } else {
             made++;
-            wrong.add(ChunkPos.unpack(c) + " foreseen empty, made " + got);
+            wrong.add(com.settlements2.compat.Mc.unpack(c) + " foreseen empty, made " + got);
          }
       }
 
@@ -397,11 +410,11 @@ final class StructureKeep {
 
    /** The surface structures the game starts in chunk c (made to its structure starts). */
    private static java.util.Set<String> surface(ServerLevel level, long c) {
-      ChunkPos p = ChunkPos.unpack(c);
-      net.minecraft.world.level.chunk.ChunkAccess chunk = level.getChunk(p.x(), p.z(), net.minecraft.world.level.chunk.status.ChunkStatus.STRUCTURE_STARTS, true);
+      ChunkPos p = com.settlements2.compat.Mc.unpack(c);
+      net.minecraft.world.level.chunk.ChunkAccess chunk = level.getChunk(com.settlements2.compat.Mc.cx(p), com.settlements2.compat.Mc.cz(p), net.minecraft.world.level.chunk.status.ChunkStatus.STRUCTURE_STARTS, true);
       java.util.Set<String> out = new java.util.TreeSet<>();
       for (var e : chunk.getAllStarts().entrySet()) {
-         if (e.getValue().isValid() && e.getKey().step() == GenerationStep.Decoration.SURFACE_STRUCTURES) {
+         if (valid(e.getValue()) && e.getKey().step() == GenerationStep.Decoration.SURFACE_STRUCTURES) {
             out.add(key(level, e.getKey()));
          }
       }
